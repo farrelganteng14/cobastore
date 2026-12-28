@@ -807,6 +807,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!username) {
       return syncRobloxVerifyCard({ displayName: "Ketik username", username: "", statusText: "Cek akun otomatis" });
     }
+    if (username.length < 2 || username.length > 25) {
+      return syncRobloxVerifyCard({ displayName: username, username, statusText: "Username minimal 2 karakter", statusClass: "err", verified: false });
+    }
 
     const cacheKey = username.toLowerCase();
     if (robloxCache.has(cacheKey)) {
@@ -825,11 +828,53 @@ document.addEventListener("DOMContentLoaded", () => {
 
     syncRobloxVerifyCard({ displayName: username, username, statusText: `Mengecek @${username}...` });
 
+    // 1. Pakai endpoint serverless kamu (/api/roblox) yang mengembalikan { id, username, displayName, avatarUrl }
+    try {
+      const apiRes = await fetchWithTimeout(`/api/roblox?username=${encodeURIComponent(username)}`, {}, 4500);
+      if (seq !== robloxLookupSeq) return null;
+
+      if (apiRes.ok) {
+        const d = await apiRes.json();
+        if (d?.id) {
+          const obj = {
+            id: d.id,
+            username: d.username || username,
+            displayName: d.displayName || d.username || username,
+            avatarUrl: d.avatarUrl || DEFAULT_FACE_AVATAR,
+          };
+          verifiedRoblox = obj;
+          robloxCache.set(cacheKey, obj);
+          syncRobloxVerifyCard({
+            displayName: obj.displayName,
+            username: obj.username,
+            userId: obj.id,
+            avatarUrl: obj.avatarUrl,
+            statusText: `User ID: ${obj.id}`,
+            statusClass: "ok",
+            verified: true,
+          });
+          return obj;
+        }
+      } else if (apiRes.status === 404) {
+        const notFound = {
+          id: null,
+          username,
+          displayName: username,
+          avatarUrl: DEFAULT_FACE_AVATAR,
+          statusText: "Username tidak ditemukan (tetap bisa lanjut)",
+        };
+        verifiedRoblox = notFound;
+        robloxCache.set(cacheKey, notFound);
+        syncRobloxVerifyCard({ displayName: notFound.displayName, username: notFound.username, statusText: notFound.statusText, statusClass: "err", verified: false });
+        return notFound;
+      }
+    } catch (_) {}
+
+    // 2. Fallback proxy publik jika /api/roblox tidak aktif (misal buka file lokal)
     const proxies = [
       "https://users.roproxy.com/v1/usernames/users",
       "https://corsproxy.io/?" + encodeURIComponent("https://users.roblox.com/v1/usernames/users"),
     ];
-
     let anyRequestOk = false;
 
     for (const url of proxies) {
@@ -852,21 +897,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (found?.id) {
           let avatarUrl = DEFAULT_FACE_AVATAR;
-          const thumbUrls = [
-            `https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${found.id}&size=150x150&format=Png&isCircular=false`,
-            `https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${found.id}&size=150x150&format=Png&isCircular=false`,
-          ];
-          for (const tUrl of thumbUrls) {
-            try {
-              const tr = await fetchWithTimeout(tUrl, {}, 3500);
-              if (!tr.ok) continue;
-              const img = (await tr.json())?.data?.[0]?.imageUrl;
-              if (img) {
-                avatarUrl = img;
-                break;
-              }
-            } catch (_) {}
-          }
+          try {
+            const tr = await fetchWithTimeout(
+              `https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${found.id}&size=150x150&format=Png&isCircular=false`,
+              {},
+              3500,
+            );
+            const img = tr.ok ? (await tr.json())?.data?.[0]?.imageUrl : null;
+            if (img) avatarUrl = img;
+          } catch (_) {}
 
           const obj = { id: found.id, username: found.name, displayName: found.displayName || found.name, avatarUrl };
           verifiedRoblox = obj;
