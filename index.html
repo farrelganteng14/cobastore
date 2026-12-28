@@ -97,7 +97,12 @@
                   <i class="fa-brands fa-discord"></i>
                   <span>Masuk pakai Discord</span>
                 </button>
-                <button type="button" class="social-btn x-btn" id="xLoginBtn">
+                <button
+                  type="button"
+                  class="social-btn x-btn"
+                  id="xLoginBtn"
+                  style="display: none"
+                >
                   <i class="fa-brands fa-x-twitter"></i>
                   <span>Masuk pakai X</span>
                 </button>
@@ -1025,27 +1030,53 @@
               color: var(--text-main);
             "
           />
-         <div class="roblox-verify-card" id="robloxPreviewBox">
-  <img
-    id="robloxPreviewAvatar"
-    src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='999' fill='%2323242b'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%2371717a'/%3E%3Cpath d='M12 56c2-11 10-17 20-17s18 6 20 17' fill='%2371717a'/%3E%3C/svg%3E"
-    alt="Avatar Roblox"
-    class="roblox-sheet-avatar"
-  />
-  <div class="roblox-sheet-info">
-    <div class="roblox-sheet-name-row">
-      <span id="robloxDisplayName" class="roblox-sheet-name">Ketik username</span>
-      <span id="robloxVerifiedBadge" class="roblox-check-badge" style="display:none;">
-        <i class="fa-solid fa-check"></i>
-      </span>
-    </div>
-    <div id="robloxHandleText" class="roblox-sheet-handle">@username</div>
-    <div id="robloxPreviewStatus" class="roblox-sheet-status">Cek akun otomatis</div>
-  </div>
-  <a id="robloxProfileLink" href="https://www.roblox.com" target="_blank" rel="noopener" class="roblox-ext-link" title="Buka profil Roblox">
-    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-  </a>
-</div>
+          <div class="roblox-verify-card" id="robloxPreviewBox">
+            <img
+              id="robloxPreviewAvatar"
+              src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='999' fill='%2323242b'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%2371717a'/%3E%3Cpath d='M12 56c2-11 10-17 20-17s18 6 20 17' fill='%2371717a'/%3E%3C/svg%3E"
+              alt="Avatar Roblox"
+              class="roblox-sheet-avatar"
+            />
+            <div class="roblox-sheet-info">
+              <div class="roblox-sheet-name-row">
+                <span id="robloxDisplayName" class="roblox-sheet-name"
+                  >Ketik username</span
+                >
+                <span
+                  id="robloxVerifiedBadge"
+                  class="roblox-check-badge"
+                  style="display: none"
+                >
+                  <i class="fa-solid fa-check"></i>
+                </span>
+              </div>
+              <div id="robloxHandleText" class="roblox-sheet-handle">
+                @username
+              </div>
+              <div id="robloxPreviewStatus" class="roblox-sheet-status">
+                Cek akun otomatis
+              </div>
+            </div>
+            <a
+              id="robloxProfileLink"
+              href="https://www.roblox.com"
+              target="_blank"
+              rel="noopener"
+              class="roblox-ext-link"
+              title="Buka profil Roblox"
+            >
+              <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </a>
+          </div>
+          <button
+            type="button"
+            class="auth-submit-btn"
+            id="startCheckoutBtn"
+            style="margin-top: 10px"
+          >
+            Lanjut Pembayaran
+          </button>
+        </div>
       </div>
 
       <div class="merged-modal-card" id="paymentModal" style="display: none">
@@ -1130,6 +1161,9 @@
           </button>
         </div>
         <div id="adminOrderList"></div>
+        <hr style="margin: 14px 0; opacity: 0.25" />
+        <h4 style="margin-bottom: 8px">⏳ Antrean Verifikasi Akun Baru</h4>
+        <div id="adminPendingUsersList"></div>
       </div>
     </div>
 
