@@ -473,10 +473,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("langToggle")?.addEventListener("click", () => applyLanguage(currentLang === "id" ? "en" : "id"));
 
-  // SLIDER
+  // SLIDER (pause saat hover / tab tidak aktif)
+  const sliderWrapper = document.querySelector(".slider-wrapper");
   const slides = document.querySelectorAll(".slide");
   const dots = document.querySelectorAll(".dot");
   let slideIdx = 0;
+  let sliderPaused = false;
   function showSlide(i) {
     if (!slides.length) return;
     slideIdx = (i + slides.length) % slides.length;
@@ -486,23 +488,45 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("nextBtn")?.addEventListener("click", () => showSlide(slideIdx + 1));
   document.getElementById("prevBtn")?.addEventListener("click", () => showSlide(slideIdx - 1));
   dots.forEach((d, n) => d.addEventListener("click", () => showSlide(n)));
-  setInterval(() => showSlide(slideIdx + 1), 6500);
+  sliderWrapper?.addEventListener("mouseenter", () => { sliderPaused = true; });
+  sliderWrapper?.addEventListener("mouseleave", () => { sliderPaused = false; });
+  setInterval(() => {
+    if (!sliderPaused && document.visibilityState === "visible") showSlide(slideIdx + 1);
+  }, 6500);
 
   // STATS & TRANSAKSI SUKSES TERBARU (MURNI DARI FIRESTORE SELESAI)
   function getCompletedOrders() {
     return mergedOrders.filter((o) => String(o.status || "").toUpperCase() === "SELESAI");
   }
 
+  function extractOrderRbx(order) {
+    const direct = Number(order?.rbxAmount ?? order?.robux);
+    if (Number.isFinite(direct) && direct > 0) return direct;
+
+    let total = 0;
+    if (Array.isArray(order?.items)) {
+      for (const it of order.items) {
+        const qty = Math.max(1, Number(it?.qty) || 1);
+        const itemRbx = Number(it?.rbxAmount ?? it?.robux);
+        if (Number.isFinite(itemRbx) && itemRbx > 0) {
+          total += itemRbx * qty;
+          continue;
+        }
+        const label = typeof it === "string" ? it : `${it?.name || ""} ${it?.title || ""}`;
+        const match = label.match(/(\d[\d.,]*)\s*(?:robux|rbx)\b/i);
+        if (match) {
+          const parsed = Number(match[1].replace(/[.,]/g, ""));
+          if (Number.isFinite(parsed) && parsed > 0) total += parsed * qty;
+        }
+      }
+    }
+    return total;
+  }
+
   function renderStatsAndTx() {
     const dict = i18nDict[currentLang];
     const doneOrders = getCompletedOrders();
-
-    let totalRbx = 0;
-    doneOrders.forEach((o) => {
-      (o.items || []).forEach((it) => {
-        if (it.rbxAmount) totalRbx += Number(it.rbxAmount) * (Number(it.qty) || 1);
-      });
-    });
+    const totalRbx = doneOrders.reduce((acc, o) => acc + extractOrderRbx(o), 0);
 
     const reviewCount = reviewsData.length;
     const avgRating = reviewCount > 0
@@ -828,7 +852,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     syncRobloxVerifyCard({ displayName: username, username, statusText: `Mengecek @${username}...` });
 
-    // 1. Pakai endpoint serverless kamu (/api/roblox) yang mengembalikan { id, username, displayName, avatarUrl }
+    // 1. Pakai endpoint serverless kamu (/api/roblox)
     try {
       const apiRes = await fetchWithTimeout(`/api/roblox?username=${encodeURIComponent(username)}`, {}, 4500);
       if (seq !== robloxLookupSeq) return null;
@@ -870,7 +894,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (_) {}
 
-    // 2. Fallback proxy publik jika /api/roblox tidak aktif (misal buka file lokal)
+    // 2. Fallback proxy publik jika /api/roblox tidak aktif
     const proxies = [
       "https://users.roproxy.com/v1/usernames/users",
       "https://corsproxy.io/?" + encodeURIComponent("https://users.roblox.com/v1/usernames/users"),
@@ -1021,7 +1045,7 @@ document.addEventListener("DOMContentLoaded", () => {
       : "<p>Belum ada pesanan untuk akun ini.</p>";
   }
 
-  // PANEL ADMIN (UBAH STATUS + CATATAN + HAPUS PESANAN FAKE)
+  // PANEL ADMIN
   function renderAdminMerged() {
     const box = document.getElementById("adminOrderList");
     if (!box) return;
@@ -1111,7 +1135,7 @@ document.addEventListener("DOMContentLoaded", () => {
       : "<p>ID FS tidak ditemukan.</p>";
   });
 
-  // ULASAN (KOSONG JIKA BELUM ADA ULASAN ASLI)
+  // ULASAN
   function renderReviewsMerged() {
     const list = document.getElementById("reviewsList");
     if (!list) return;
