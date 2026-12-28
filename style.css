@@ -1825,6 +1825,101 @@ html[data-theme="light"] .moon-icon {
     border-radius: 16px;
   }
   .roblox-sheet-avatar {
+
+    /* ================= FIX MOBILE OVERFLOW & NAVBAR ================= */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.nav-top-row,
+.nav-right,
+.auth-nav-actions,
+.stat-card,
+.stat-info,
+.tx-card,
+.tx-details {
+  min-width: 0;
+}
+
+@media (max-width: 980px) {
+  .nav-container {
+    padding: 0 12px;
+  }
+
+  .brand-logo {
+    height: 40px;
+    max-width: 120px;
+  }
+
+  .nav-right {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .theme-toggle .theme-text-label {
+    display: none;
+  }
+
+  .theme-toggle {
+    padding: 0 9px;
+    height: 34px;
+  }
+
+  .lang-toggle {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .btn-login {
+    padding: 6px 6px;
+    font-size: 12px;
+  }
+
+  .btn-register {
+    padding: 7px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .trust-section,
+  .hero-section,
+  .faq-section,
+  .cta-banner-section,
+  .site-footer {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .live-feed-box {
+    padding: 14px 12px;
+  }
+
+  .live-feed-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #productGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .merged-product-card {
+    padding: 10px;
+  }
+
+  .merged-product-img {
+    height: 115px;
+  }
+}
+
+@media (max-width: 420px) {
+  #productGrid {
+    grid-template-columns: 1fr !important;
+  }
+}
     width: 44px;
     height: 44px;
   }
