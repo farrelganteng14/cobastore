@@ -1275,3 +1275,22 @@ html[data-theme="light"] .moon-icon { opacity: 1; }
 @media (max-width: 390px) {
   .game-grid, .game-items-grid { grid-template-columns: 1fr; }
 }
+/* Kunci ukuran ikon di kartu statistik biar nggak meluber */
+.stat-card img,
+.stat-icon img,
+.rbx-icon,
+[class*="stat"] img {
+  width: 48px !important;
+  height: 48px !important;
+  max-width: 48px !important;
+  max-height: 48px !important;
+  object-fit: contain !important;
+  flex-shrink: 0;
+}
+
+.stat-card {
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
