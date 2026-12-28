@@ -790,42 +790,106 @@ document.addEventListener("DOMContentLoaded", () => {
     if (link) link.href = userId ? `https://www.roblox.com/users/${userId}/profile` : "https://www.roblox.com";
   }
 
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 4000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function lookupRobloxAccount(raw) {
     const username = String(raw || "").trim().replace(/^@+/, "");
     const seq = ++robloxLookupSeq;
     verifiedRoblox = null;
-    if (!username) return syncRobloxVerifyCard({ displayName: "Ketik username", username: "", statusText: "Cek akun otomatis" });
-    if (robloxCache.has(username.toLowerCase())) {
-      const c = robloxCache.get(username.toLowerCase());
-      verifiedRoblox = c;
-      return syncRobloxVerifyCard({ displayName: c.displayName, username: c.username, userId: c.id, avatarUrl: c.avatarUrl, statusText: c.id ? `User ID: ${c.id}` : c.statusText, statusClass: c.id ? "ok" : "err", verified: Boolean(c.id) });
+    if (!username) {
+      return syncRobloxVerifyCard({ displayName: "Ketik username", username: "", statusText: "Cek akun otomatis" });
     }
-    syncRobloxVerifyCard({ displayName: username, username, statusText: `Mengecek @${username}...` });
-    try {
-      const r = await fetch(`https://users.roproxy.com/v1/usernames/users`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ usernames: [username], excludeBannedUsers: false }),
+
+    const cacheKey = username.toLowerCase();
+    if (robloxCache.has(cacheKey)) {
+      const c = robloxCache.get(cacheKey);
+      verifiedRoblox = c;
+      return syncRobloxVerifyCard({
+        displayName: c.displayName,
+        username: c.username,
+        userId: c.id,
+        avatarUrl: c.avatarUrl,
+        statusText: c.id ? `User ID: ${c.id}` : c.statusText,
+        statusClass: c.id ? "ok" : "err",
+        verified: Boolean(c.id),
       });
-      const found = r.ok ? (await r.json())?.data?.[0] : null;
-      if (seq !== robloxLookupSeq) return null;
-      if (found?.id) {
-        let avatarUrl = DEFAULT_FACE_AVATAR;
-        try {
-          const tr = await fetch(`https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${found.id}&size=150x150&format=Png&isCircular=false`);
-          const img = tr.ok ? (await tr.json())?.data?.[0]?.imageUrl : null;
-          if (img) avatarUrl = img;
-        } catch (_) {}
-        const obj = { id: found.id, username: found.name, displayName: found.displayName || found.name, avatarUrl };
-        verifiedRoblox = obj;
-        robloxCache.set(username.toLowerCase(), obj);
-        syncRobloxVerifyCard({ displayName: obj.displayName, username: obj.username, userId: obj.id, avatarUrl, statusText: `User ID: ${obj.id}`, statusClass: "ok", verified: true });
-        return obj;
+    }
+
+    syncRobloxVerifyCard({ displayName: username, username, statusText: `Mengecek @${username}...` });
+
+    const endpoints = ["https://users.roproxy.com/v1/usernames/users"];
+    for (const url of endpoints) {
+      try {
+        const r = await fetchWithTimeout(
+          url,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ usernames: [username], excludeBannedUsers: false }),
+          },
+          4000,
+        );
+        if (!r.ok) continue;
+        const data = await r.json();
+        const found = data?.data?.[0];
+        if (seq !== robloxLookupSeq) return null;
+
+        if (found?.id) {
+          let avatarUrl = DEFAULT_FACE_AVATAR;
+          try {
+            const tr = await fetchWithTimeout(
+              `https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${found.id}&size=150x150&format=Png&isCircular=false`,
+              {},
+              4000,
+            );
+            const img = tr.ok ? (await tr.json())?.data?.[0]?.imageUrl : null;
+            if (img) avatarUrl = img;
+          } catch (_) {}
+
+          const obj = { id: found.id, username: found.name, displayName: found.displayName || found.name, avatarUrl };
+          verifiedRoblox = obj;
+          robloxCache.set(cacheKey, obj);
+          syncRobloxVerifyCard({
+            displayName: obj.displayName,
+            username: obj.username,
+            userId: obj.id,
+            avatarUrl,
+            statusText: `User ID: ${obj.id}`,
+            statusClass: "ok",
+            verified: true,
+          });
+          return obj;
+        }
+        break;
+      } catch (_) {
+        // lanjut ke fallback di bawah
       }
-    } catch (_) {}
-    const fb = { id: null, username, displayName: username, avatarUrl: DEFAULT_FACE_AVATAR, statusText: "Tidak terdeteksi (tetap bisa lanjut)" };
+    }
+
+    if (seq !== robloxLookupSeq) return null;
+    const fb = {
+      id: null,
+      username,
+      displayName: username,
+      avatarUrl: DEFAULT_FACE_AVATAR,
+      statusText: "Gagal cek otomatis / tidak ditemukan (tetap bisa lanjut)",
+    };
     verifiedRoblox = fb;
-    syncRobloxVerifyCard({ displayName: username, username, statusText: fb.statusText, statusClass: "err", verified: false });
+    syncRobloxVerifyCard({
+      displayName: fb.displayName,
+      username: fb.username,
+      statusText: fb.statusText,
+      statusClass: "err",
+      verified: false,
+    });
     return fb;
   }
 
