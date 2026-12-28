@@ -1288,9 +1288,23 @@ html[data-theme="light"] .moon-icon { opacity: 1; }
   flex-shrink: 0;
 }
 
-.stat-card {
+.stat-card img,
+.stat-icon img,
+.rbx-icon,
+[class*="stat"] img {
+  width: 52px !important;
+  height: 52px !important;
+  max-width: 52px !important;
+  max-height: 52px !important;
+  object-fit: cover !important;
+  object-position: center 22% !important;
+  transform: scale(1.25);
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.stat-card .stat-icon,
+.stat-card [class*="icon"] {
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  border-radius: 12px;
 }
