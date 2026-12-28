@@ -1,81 +1,81 @@
 <!doctype html>
-<html lang="id" data-device="desktop" data-theme="dark">
+<html lang="id" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>fawzyystore</title>
+    <title>fawzyystore — Top Up Robux &amp; Gamepass</title>
+    <link rel="icon" type="image/jpeg" href="logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link
       rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
     />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body id="top">
-    <div class="theme-wipe-overlay" id="themeWipeOverlay" aria-hidden="true"></div>
-    <div class="theme-toast" id="themeToast" role="status" aria-live="polite"></div>
-
-    <!-- FULLSCREEN AUTH PAGE -->
-    <div class="auth-fullscreen-page" id="authFullscreenPage">
+  <body>
+    <!-- AUTH FULLSCREEN -->
+    <section class="auth-fullscreen-page" id="authFullscreenPage" aria-label="Autentikasi Akun">
       <div class="auth-page-container">
         <div class="auth-left-banner">
           <div class="auth-banner-content">
-            <span class="auth-brand-kicker">FAWZYYSTORE AUTH</span>
-            <h1 id="authBannerTitle">
-              Masuk dulu, terus <span class="auth-highlight">lanjut belanja.</span>
-            </h1>
-            <p id="authBannerDesc">
-              Kumpulkan poin dari tiap transaksi dan tukarkan jadi diskon spesial!
+            <span class="auth-brand-kicker">FAWZYYSTORE</span>
+            <h1>Top Up Cepat &amp; <span class="auth-highlight">Terpercaya</span></h1>
+            <p>
+              Masuk atau daftar untuk memantau riwayat pesanan, status pengiriman, dan promo eksklusif di fawzyystore.
             </p>
           </div>
         </div>
 
         <div class="auth-right-form-wrap">
           <div class="auth-form-card">
-            <button type="button" class="auth-close-btn" id="authCloseBtn" title="Kembali ke Beranda">
+            <button type="button" class="auth-close-btn" id="authCloseBtn" aria-label="Tutup">
               <i class="fa-solid fa-xmark"></i>
             </button>
 
             <div class="auth-mode-tabs">
               <button type="button" class="auth-tab-btn active" id="tabLoginBtn">Masuk</button>
-              <button type="button" class="auth-tab-btn" id="tabRegisterBtn">Buat Akun</button>
+              <button type="button" class="auth-tab-btn" id="tabRegisterBtn">Daftar</button>
             </div>
 
             <div class="auth-form-panel active" id="loginPanel">
-              <h2 class="auth-form-title">Masuk</h2>
+              <h2 class="auth-form-title">Selamat Datang</h2>
+              <p class="auth-form-sub">Masuk ke akun fawzyystore kamu.</p>
+
               <div class="social-login-grid">
                 <button type="button" class="social-btn google-btn" id="googleLoginBtn">
                   <i class="fa-brands fa-google"></i>
-                  <span>Masuk pakai Google</span>
+                  <span>Lanjutkan dengan Google</span>
                 </button>
                 <button type="button" class="social-btn discord-btn" id="discordLoginBtn">
                   <i class="fa-brands fa-discord"></i>
-                  <span>Masuk pakai Discord</span>
-                </button>
-                <button type="button" class="social-btn x-btn" id="xLoginBtn" style="display: none">
-                  <i class="fa-brands fa-x-twitter"></i>
-                  <span>Masuk pakai X</span>
+                  <span>Lanjutkan dengan Discord</span>
                 </button>
               </div>
+
               <div class="auth-divider"><span>ATAU</span></div>
+
               <form id="formLogin">
                 <div class="auth-input-group">
-                  <label>Email</label>
-                  <input type="email" id="loginEmail" placeholder="fawzyyrobux@gmail.com" required />
+                  <label for="loginEmail">Email</label>
+                  <input type="email" id="loginEmail" required placeholder="nama@email.com" />
                 </div>
                 <div class="auth-input-group">
-                  <label>Password</label>
+                  <label for="loginPassword">Kata Sandi</label>
                   <div class="password-wrap">
-                    <input type="password" id="loginPassword" placeholder="••••••••" required />
-                    <button type="button" class="toggle-pwd"><i class="fa-regular fa-eye"></i></button>
+                    <input type="password" id="loginPassword" required placeholder="••••••••" />
+                    <button type="button" class="toggle-pwd" aria-label="Lihat sandi">
+                      <i class="fa-regular fa-eye"></i>
+                    </button>
                   </div>
                 </div>
                 <div class="auth-extra-row">
-                  <a href="#" class="forgot-link">Lupa password?</a>
+                  <a href="#" class="forgot-link">Lupa sandi?</a>
                 </div>
                 <button type="submit" class="auth-submit-btn">Masuk</button>
               </form>
@@ -83,48 +83,53 @@
 
             <div class="auth-form-panel" id="registerPanel">
               <h2 class="auth-form-title">Buat Akun</h2>
-              <p class="auth-form-sub">Daftar sekarang dan mulai kumpulkan poin diskonmu.</p>
+              <p class="auth-form-sub">Akun baru akan diverifikasi admin sebelum aktif.</p>
+
               <form id="formRegister">
-                <div class="auth-row-2">
-                  <div class="auth-input-group">
-                    <label>Nama Lengkap</label>
-                    <input type="text" id="regName" placeholder="Nama lengkap" required />
-                  </div>
-                  <div class="auth-input-group">
-                    <label>Username</label>
-                    <input type="text" id="regUsername" placeholder="Username" required />
-                  </div>
-                </div>
                 <div class="auth-input-group">
-                  <label>Alamat Email</label>
-                  <input type="email" id="regEmail" placeholder="fawzyyrobux@gmail.com" required />
-                </div>
-                <div class="auth-input-group">
-                  <label>Nomor WhatsApp</label>
-                  <div class="wa-input-wrap">
-                    <span class="wa-prefix">🇮🇩 62</span>
-                    <input type="tel" id="regPhone" placeholder="8123456789" required />
-                  </div>
+                  <label for="regName">Nama Lengkap</label>
+                  <input type="text" id="regName" required placeholder="Nama kamu" />
                 </div>
                 <div class="auth-row-2">
                   <div class="auth-input-group">
-                    <label>Kata Sandi</label>
+                    <label for="regUsername">Username</label>
+                    <input type="text" id="regUsername" required placeholder="username" />
+                  </div>
+                  <div class="auth-input-group">
+                    <label for="regPhone">No. WhatsApp</label>
+                    <div class="wa-input-wrap">
+                      <span class="wa-prefix">+62</span>
+                      <input type="tel" id="regPhone" required placeholder="82120455523" />
+                    </div>
+                  </div>
+                </div>
+                <div class="auth-input-group">
+                  <label for="regEmail">Email</label>
+                  <input type="email" id="regEmail" required placeholder="nama@email.com" />
+                </div>
+                <div class="auth-row-2">
+                  <div class="auth-input-group">
+                    <label for="regPassword">Kata Sandi</label>
                     <div class="password-wrap">
-                      <input type="password" id="regPassword" placeholder="••••••••" required />
-                      <button type="button" class="toggle-pwd"><i class="fa-regular fa-eye"></i></button>
+                      <input type="password" id="regPassword" required placeholder="Min. 6 karakter" />
+                      <button type="button" class="toggle-pwd" aria-label="Lihat sandi">
+                        <i class="fa-regular fa-eye"></i>
+                      </button>
                     </div>
                   </div>
                   <div class="auth-input-group">
-                    <label>Konfirmasi Sandi</label>
+                    <label for="regConfirmPassword">Konfirmasi Sandi</label>
                     <div class="password-wrap">
-                      <input type="password" id="regConfirmPassword" placeholder="••••••••" required />
-                      <button type="button" class="toggle-pwd"><i class="fa-regular fa-eye"></i></button>
+                      <input type="password" id="regConfirmPassword" required placeholder="Ulangi sandi" />
+                      <button type="button" class="toggle-pwd" aria-label="Lihat sandi">
+                        <i class="fa-regular fa-eye"></i>
+                      </button>
                     </div>
                   </div>
                 </div>
                 <div class="auth-terms-group">
                   <input type="checkbox" id="regTerms" required />
-                  <label for="regTerms">Saya setuju dengan <a href="#">Syarat &amp; Ketentuan</a> serta <a href="#">Kebijakan Privasi</a>.</label>
+                  <label for="regTerms">Saya menyetujui <a href="#faq">ketentuan layanan</a> fawzyystore.</label>
                 </div>
                 <button type="submit" class="auth-submit-btn">Daftar Sekarang</button>
               </form>
@@ -132,82 +137,72 @@
           </div>
         </div>
       </div>
-    </div>
+    </section>
+
+    <div class="theme-wipe-overlay" id="themeWipeOverlay"></div>
+    <div class="theme-toast" id="themeToast"></div>
 
     <!-- NAVBAR -->
     <header class="navbar">
       <div class="nav-container">
         <div class="nav-top-row">
           <div class="nav-left">
-            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Buka Menu">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
               <i class="fa-solid fa-bars"></i>
             </button>
-            <a href="#top" class="brand" id="brandHome" aria-label="Beranda">
+            <a href="#top" class="brand-link">
               <img src="logo.jpg" alt="fawzyystore" class="brand-logo" />
             </a>
-            <nav class="nav-links" id="navLinks">
-              <a href="#produk" data-nav-cat="robux" data-i18n="nav_robux">Top Up Robux</a>
-              <a href="#produk" data-nav-cat="all" data-i18n="nav_products">Produk</a>
-              <a href="#review" data-i18n="nav_review">Review</a>
-              <a href="#faq" data-i18n="nav_leaderboard">Leaderboard</a>
+            <nav class="nav-links">
+              <a href="#catalog" data-nav-cat="robux" data-i18n="nav_robux">Top Up Robux</a>
+              <a href="#catalog" data-nav-cat="all" data-i18n="nav_products">Produk</a>
+              <a href="#reviewsSection" data-i18n="nav_review">Review</a>
+              <a href="#trustSection" data-i18n="nav_leaderboard">Leaderboard</a>
             </nav>
           </div>
 
           <div class="nav-search desktop-only-search">
             <i class="fa-solid fa-magnifying-glass"></i>
             <input type="text" id="searchInput" data-i18n-placeholder="search_placeholder" placeholder="Cari game favoritmu..." />
-            <span class="shortcut-badge">CTRL K</span>
+            <span class="shortcut-badge">Ctrl K</span>
           </div>
 
           <div class="nav-right">
-            <button type="button" class="lang-toggle" id="langToggle" title="Switch Language">
-              <span class="flag-box" id="langFlag">
-                <svg viewBox="0 0 2 2" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width="2" height="1" y="0" fill="#dc2626" />
-                  <rect width="2" height="1" y="1" fill="#ffffff" />
-                </svg>
-              </span>
-              <span id="langLabel">ID</span>
-              <i class="fa-solid fa-globe" style="font-size: 11px; opacity: 0.75"></i>
+            <button type="button" class="lang-toggle" id="openCartBtn" title="Keranjang">
+              <i class="fa-solid fa-cart-shopping"></i>
+              <span id="cartCount">0</span>
             </button>
-
-            <button type="button" class="theme-toggle" id="themeToggle" aria-label="Ganti Tema" title="Tema Gelap / Terang">
+            <button type="button" class="lang-toggle" id="openCheckOrderBtn" title="Cek Pesanan">
+              <i class="fa-solid fa-receipt"></i>
+              <span>Cek FS</span>
+            </button>
+            <button type="button" class="lang-toggle" id="langToggle" aria-label="Ganti Bahasa">
+              <span class="flag-box" id="langFlag"></span>
+              <span id="langLabel">ID</span>
+            </button>
+            <button type="button" class="theme-toggle" id="themeToggle" aria-label="Ganti Tema">
               <span class="theme-icon-wrap">
-                <span class="theme-icon sun-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" class="sun-svg">
-                    <circle cx="12" cy="12" r="4.2" class="sun-core" />
-                    <g class="sun-rays">
-                      <line x1="12" y1="2.2" x2="12" y2="5.2" class="ray r1" />
-                      <line x1="12" y1="18.8" x2="12" y2="21.8" class="ray r2" />
-                      <line x1="2.2" y1="12" x2="5.2" y2="12" class="ray r3" />
-                      <line x1="18.8" y1="12" x2="21.8" y2="12" class="ray r4" />
-                      <line x1="5.1" y1="5.1" x2="7.2" y2="7.2" class="ray r5" />
-                      <line x1="16.8" y1="16.8" x2="18.9" y2="18.9" class="ray r6" />
-                      <line x1="18.9" y1="5.1" x2="16.8" y2="7.2" class="ray r7" />
-                      <line x1="7.2" y1="16.8" x2="5.1" y2="18.9" class="ray r8" />
-                    </g>
-                    <circle cx="18.5" cy="5.5" r="1.1" class="sun-star s-a" />
-                    <circle cx="5.5" cy="18.5" r="1.1" class="sun-star s-b" />
+                <span class="theme-icon sun-icon">
+                  <svg class="sun-svg" viewBox="0 0 24 24" width="16" height="16">
+                    <circle class="sun-core" cx="12" cy="12" r="4" />
+                    <line class="ray" x1="12" y1="2" x2="12" y2="5" />
+                    <line class="ray" x1="12" y1="19" x2="12" y2="22" />
+                    <line class="ray" x1="2" y1="12" x2="5" y2="12" />
+                    <line class="ray" x1="19" y1="12" x2="22" y2="12" />
                   </svg>
                 </span>
-                <span class="theme-icon moon-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" class="moon-svg">
-                    <path d="M20.2 14.5A8.5 8.5 0 0 1 9.5 3.8a8.5 8.5 0 1 0 10.7 10.7Z" class="moon-body" />
-                    <circle cx="17.5" cy="6.2" r="1.1" class="moon-star" />
+                <span class="theme-icon moon-icon">
+                  <svg viewBox="0 0 24 24" width="16" height="16">
+                    <path class="moon-body" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                   </svg>
                 </span>
               </span>
               <span class="theme-text-label" id="themeTextLabel">Tema Terang</span>
             </button>
 
-            <button type="button" class="lang-toggle" id="openCartBtn" title="Keranjang">
-              <i class="fa-solid fa-cart-shopping"></i>
-              <span id="cartCount">0</span>
-            </button>
-
             <div class="auth-nav-actions" id="authNavActions">
-              <button type="button" class="btn-login" id="navLoginBtn" data-i18n="btn_login">Masuk</button>
-              <button type="button" class="btn-register" id="navRegisterBtn" data-i18n="btn_register">Daftar</button>
+              <button type="button" class="btn-login" id="navLoginBtn">Masuk</button>
+              <button type="button" class="btn-register" id="navRegisterBtn">Daftar</button>
             </div>
           </div>
         </div>
@@ -219,46 +214,47 @@
       </div>
 
       <div class="mobile-drawer" id="mobileDrawer">
-        <a href="#produk" data-nav-cat="robux" class="drawer-link" data-i18n="nav_robux">Top Up Robux</a>
-        <a href="#produk" data-nav-cat="all" class="drawer-link" data-i18n="nav_products">Produk</a>
-        <a href="#review" class="drawer-link" data-i18n="nav_review">Review</a>
-        <a href="#faq" class="drawer-link" data-i18n="nav_leaderboard">Leaderboard</a>
+        <a href="#catalog" data-nav-cat="robux" class="drawer-link" data-i18n="nav_robux">Top Up Robux</a>
+        <a href="#catalog" data-nav-cat="all" class="drawer-link" data-i18n="nav_products">Produk</a>
+        <a href="#reviewsSection" class="drawer-link" data-i18n="nav_review">Review</a>
+        <a href="#trustSection" class="drawer-link" data-i18n="nav_leaderboard">Leaderboard</a>
         <div class="drawer-auth" id="drawerAuthActions">
-          <button type="button" class="btn-login" id="drawerLoginBtn" data-i18n="btn_login">Masuk</button>
-          <button type="button" class="btn-register" id="drawerRegisterBtn" data-i18n="btn_register">Daftar</button>
+          <button type="button" class="btn-login" id="drawerLoginBtn">Masuk</button>
+          <button type="button" class="btn-register" id="drawerRegisterBtn">Daftar</button>
         </div>
       </div>
     </header>
 
-    <!-- HERO SECTION -->
-    <main class="hero-section" id="beranda">
-      <div class="slider-wrapper" id="sliderWrapper">
-        <div class="slider-stage" id="sliderStage">
-          <a href="https://whatsapp.com/channel/0029VbCdbVG9RZAQJaVLOe2Q" target="_blank" rel="noopener noreferrer" class="slide active" aria-label="Buka Saluran WhatsApp">
-            <img src="wel1.jpg" alt="Poster 1" />
-          </a>
-          <a href="https://whatsapp.com/channel/0029VbCdbVG9RZAQJaVLOe2Q" target="_blank" rel="noopener noreferrer" class="slide" aria-label="Buka Saluran WhatsApp">
-            <img src="wel2.jpg" alt="Poster 2" />
-          </a>
+    <!-- HERO SLIDER -->
+    <section class="hero-section" id="top">
+      <div class="slider-wrapper">
+        <div class="slider-stage">
+          <div class="slide active"><img src="wel1.jpg" alt="Banner 1" /></div>
+          <div class="slide"><img src="wel2.jpg" alt="Banner 2" /></div>
+          <div class="slide"><img src="wel3.jpg" alt="Banner 3" /></div>
         </div>
-        <button type="button" class="slider-btn prev-btn" id="prevBtn" aria-label="Previous slide"><i class="fa-solid fa-chevron-left"></i></button>
-        <button type="button" class="slider-btn next-btn" id="nextBtn" aria-label="Next slide"><i class="fa-solid fa-chevron-right"></i></button>
-        <div class="slider-dots" id="sliderDots">
-          <button type="button" class="dot active" data-index="0" aria-label="Slide 1"></button>
-          <button type="button" class="dot" data-index="1" aria-label="Slide 2"></button>
+        <button type="button" class="slider-btn prev-btn" id="prevBtn" aria-label="Slide sebelumnya">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button type="button" class="slider-btn next-btn" id="nextBtn" aria-label="Slide berikutnya">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <div class="slider-dots">
+          <button type="button" class="dot active" aria-label="Slide 1"></button>
+          <button type="button" class="dot" aria-label="Slide 2"></button>
+          <button type="button" class="dot" aria-label="Slide 3"></button>
         </div>
       </div>
-    </main>
+    </section>
 
-    <!-- STATS & TRANSACTIONS SECTION -->
-    <section class="trust-section" id="statistikSection">
+    <!-- STATS & LIVE FEED -->
+    <section class="trust-section" id="trustSection">
       <div class="trust-container">
         <div class="stats-grid">
-          <div class="stat-card stat-card-rbx">
-            <span class="top-red-glow"></span>
-            <span class="sparkle s1">✦</span>
-            <span class="sparkle s2">✧</span>
-            <div class="stat-icon rbx-icon-box"><img src="rrbx.jpg" alt="Robux Logo" class="rbx-custom-logo no-invert" /></div>
+          <div class="stat-card">
+            <div class="top-red-glow"></div>
+            <span class="sparkle s1">✦</span><span class="sparkle s2">✧</span><span class="sparkle s3">✦</span>
+            <div class="stat-icon"><img src="rbx-logo.png" alt="RBX" class="rbx-custom-logo" /></div>
             <div class="stat-info">
               <div class="stat-value" id="statRbxValue">0</div>
               <div class="stat-title" data-i18n="stat_rbx_title">RBX Terjual</div>
@@ -266,10 +262,10 @@
             </div>
           </div>
 
-          <div class="stat-card stat-card-orders">
-            <span class="top-red-glow"></span>
-            <span class="sparkle s2">✧</span>
-            <div class="stat-icon orders-icon-box"><i class="fa-solid fa-bolt"></i></div>
+          <div class="stat-card">
+            <div class="top-red-glow"></div>
+            <span class="sparkle s1">✧</span><span class="sparkle s2">✦</span><span class="sparkle s3">✧</span>
+            <div class="stat-icon"><i class="fa-solid fa-bolt"></i></div>
             <div class="stat-info">
               <div class="stat-value" id="statOrdersValue">0</div>
               <div class="stat-title" data-i18n="stat_orders_title">Total Pesanan</div>
@@ -277,12 +273,10 @@
             </div>
           </div>
 
-          <div class="stat-card stat-card-rating">
-            <span class="top-red-glow"></span>
-            <span class="sparkle s1">✦</span>
-            <span class="sparkle s2">✧</span>
-            <span class="sparkle s3">✦</span>
-            <div class="stat-icon rating-icon-box"><i class="fa-solid fa-star"></i></div>
+          <div class="stat-card">
+            <div class="top-red-glow"></div>
+            <span class="sparkle s1">✦</span><span class="sparkle s2">✦</span><span class="sparkle s3">✧</span>
+            <div class="stat-icon"><i class="fa-solid fa-star"></i></div>
             <div class="stat-info">
               <div class="stat-value" id="statRatingValue">0.0</div>
               <div class="stat-title" data-i18n="stat_rating_title">Rating Toko</div>
@@ -301,28 +295,24 @@
           </div>
           <div class="tx-grid" id="txGrid"></div>
         </div>
-      </div>
-    </section>
 
-    <!-- KATALOG GAME (LIST GAME -> KLIK GAME -> ITEM DI DALAMNYA) -->
-    <section class="trust-section" id="produk">
-      <div class="trust-container">
-        <div class="live-feed-box">
-          <div class="live-feed-header" style="flex-wrap: wrap; gap: 10px">
+        <!-- KATALOG GAME & DETAIL GAME -->
+        <div class="live-feed-box" id="catalog">
+          <div class="live-feed-header">
             <div class="live-title-group">
+              <i class="fa-solid fa-gamepad" style="color: var(--accent-red)"></i>
               <h2 id="catalogHeading">Pilih Game Favoritmu</h2>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center" id="categoryTabs">
-              <button type="button" class="lang-toggle active" data-category="all">Semua Game (<span id="allCount">0</span>)</button>
+              <button type="button" class="lang-toggle active" data-category="all">Semua (<span id="allCount">0</span>)</button>
               <button type="button" class="lang-toggle" data-category="gift">Gift In Game</button>
               <button type="button" class="lang-toggle" data-category="robux">Robux</button>
-              <select id="sortSelect" class="lang-toggle">
-                <option value="popular">Paling populer</option>
-                <option value="low">Harga mulai termurah</option>
-                <option value="high">Harga mulai termahal</option>
-                <option value="az">Nama A–Z</option>
+              <select id="sortSelect" class="lang-toggle" aria-label="Urutkan">
+                <option value="popular">Terpopuler</option>
+                <option value="low">Termurah</option>
+                <option value="high">Termahal</option>
+                <option value="az">A - Z</option>
               </select>
-              <button type="button" class="lang-toggle" id="openCheckOrderBtn">Cek ID FS</button>
             </div>
           </div>
 
@@ -339,50 +329,78 @@
               <input type="text" id="itemSearchInput" class="item-search-input" placeholder="Cari item di game ini..." />
             </div>
 
-            <div class="game-detail-hero">
-              <img id="detailGameImg" src="wel1.jpg" alt="Game Banner" class="game-detail-img" />
-              <div class="game-detail-meta">
-                <span class="cta-pill" id="detailGameBadge">GIFT IN GAME</span>
-                <h3 id="detailGameTitle">Drag Drive Simulator</h3>
-                <p id="detailGameDesc"></p>
-                <div class="game-detail-stats" id="detailGameStats"></div>
-                <div class="game-detail-price" id="detailGamePrice">Mulai Rp900</div>
+            <div class="game-detail-layout">
+              <div class="game-detail-main">
+                <div class="game-detail-hero">
+                  <img id="detailGameImg" src="drag.jpg" alt="Game Banner" class="game-detail-img" />
+                  <div class="game-detail-meta">
+                    <span class="cta-pill" id="detailGameBadge">GIFT IN GAME</span>
+                    <h3 id="detailGameTitle">Drag Drive Simulator</h3>
+                    <p id="detailGameDesc"></p>
+                    <div class="game-detail-stats" id="detailGameStats"></div>
+                    <div class="game-detail-price" id="detailGamePrice">Mulai Rp900</div>
+                  </div>
+                </div>
+                <div id="gameItemsContainer"></div>
               </div>
-            </div>
 
-            <div id="gameItemsContainer"></div>
+              <aside class="game-order-sidebar" id="gameOrderSidebar">
+                <div class="game-order-head">
+                  <strong>Pesanan kamu</strong>
+                  <button type="button" class="link-clear-btn" id="clearGameCartBtn">✕ Batal</button>
+                </div>
+                <div id="sidebarCartList"></div>
+                <div class="game-order-roblox">
+                  <label for="sidebarRobloxInput">Username Roblox kamu</label>
+                  <input type="text" id="sidebarRobloxInput" placeholder="Ketik username Roblox..." />
+                  <div class="roblox-verify-card compact" id="sidebarRobloxPreview">
+                    <img id="sidebarRobloxAvatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='999' fill='%2323242b'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%2371717a'/%3E%3Cpath d='M12 56c2-11 10-17 20-17s18 6 20 17' fill='%2371717a'/%3E%3C/svg%3E" alt="Avatar" class="roblox-sheet-avatar" />
+                    <div class="roblox-sheet-info">
+                      <div class="roblox-sheet-name-row">
+                        <span id="sidebarRobloxName" class="roblox-sheet-name">Ketik username</span>
+                        <span id="sidebarRobloxBadge" class="roblox-check-badge" style="display:none"><i class="fa-solid fa-check"></i></span>
+                      </div>
+                      <div id="sidebarRobloxHandle" class="roblox-sheet-handle">@username</div>
+                      <div id="sidebarRobloxStatus" class="roblox-sheet-status">Cek akun otomatis</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="game-order-total-row">
+                  <span>Total</span>
+                  <strong id="sidebarCartTotal">Rp0</strong>
+                </div>
+                <button type="button" class="auth-submit-btn" id="sidebarCheckoutBtn">
+                  <i class="fa-solid fa-bolt"></i> Checkout
+                </button>
+              </aside>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- REVIEW / ULASAN -->
-    <section class="trust-section" id="review">
-      <div class="trust-container">
-        <div class="live-feed-box">
+        <!-- REVIEW PEMBELI -->
+        <div class="live-feed-box" id="reviewsSection">
           <div class="live-feed-header">
             <div class="live-title-group">
-              <h2>Ulasan Pembeli</h2>
+              <i class="fa-solid fa-star" style="color: var(--accent-red)"></i>
+              <h2>Review Pembeli</h2>
             </div>
           </div>
-          <div style="display: grid; gap: 10px; margin-bottom: 14px">
-            <input type="text" id="reviewName" readonly placeholder="Login dulu untuk menulis ulasan" style="background: var(--bg-input); border: 1px solid var(--border-soft); color: var(--text-main); padding: 10px; border-radius: 10px" />
-            <select id="reviewRating" style="background: var(--bg-input); border: 1px solid var(--border-soft); color: var(--text-main); padding: 10px; border-radius: 10px">
-              <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
-              <option value="4">⭐⭐⭐⭐ (4/5)</option>
-              <option value="3">⭐⭐⭐ (3/5)</option>
-              <option value="2">⭐⭐ (2/5)</option>
-              <option value="1">⭐ (1/5)</option>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px">
+            <input type="text" id="reviewName" placeholder="Nama pembeli (otomatis dari akun)" readonly class="lang-toggle" style="border-radius: 10px; text-align: left" />
+            <select id="reviewRating" class="lang-toggle" style="border-radius: 10px">
+              <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+              <option value="4">⭐⭐⭐⭐ (4)</option>
+              <option value="3">⭐⭐⭐ (3)</option>
             </select>
-            <textarea id="reviewText" placeholder="Tulis pengalaman belanja kamu..." style="background: var(--bg-input); border: 1px solid var(--border-soft); color: var(--text-main); padding: 10px; border-radius: 10px; min-height: 70px"></textarea>
-            <button type="button" class="auth-submit-btn" id="submitReviewBtn">Kirim Ulasan</button>
+            <input type="text" id="reviewText" placeholder="Tulis ulasan setelah order..." class="lang-toggle" style="border-radius: 10px; text-align: left" />
+            <button type="button" class="auth-submit-btn" id="submitReviewBtn">Kirim Review</button>
           </div>
-          <div class="tx-grid" id="reviewsList"></div>
+          <div id="reviewsList"></div>
         </div>
       </div>
     </section>
 
-    <!-- FAQ SECTION -->
+    <!-- FAQ -->
     <section class="faq-section" id="faq">
       <div class="faq-container">
         <div class="faq-header">
@@ -390,63 +408,62 @@
           <h2 data-i18n="faq_title">Pertanyaan yang Sering Ditanyakan</h2>
           <p data-i18n="faq_subtitle">Info singkat seputar order, pengiriman, dan cara belanja di fawzyystore</p>
         </div>
-
-        <div class="faq-list" id="faqList">
-          <article class="faq-card">
-            <button type="button" class="faq-trigger" aria-expanded="false">
+        <div class="faq-list">
+          <div class="faq-card open">
+            <button type="button" class="faq-trigger">
               <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-store"></i></span><span class="faq-question" data-i18n="faq_q1">fawzyystore itu jualan apa aja?</span></span>
-              <span class="faq-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+              <i class="fa-solid fa-chevron-down faq-chevron"></i>
             </button>
             <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a1">Di fawzyystore kamu bisa top up Robux, ambil gamepass, dan item dalam game dengan harga ramah di kantong.</div></div>
-          </article>
-          <article class="faq-card">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-right-to-bracket"></i></span><span class="faq-question" data-i18n="faq_q2">Perlu bikin akun dulu nggak sebelum order?</span></span>
-              <span class="faq-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+          </div>
+          <div class="faq-card">
+            <button type="button" class="faq-trigger">
+              <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-user-check"></i></span><span class="faq-question" data-i18n="faq_q2">Perlu bikin akun dulu nggak sebelum order?</span></span>
+              <i class="fa-solid fa-chevron-down faq-chevron"></i>
             </button>
             <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a2">Bisa login cepat pakai akun yang kamu punya biar riwayat transaksi, status pesanan, dan promo di fawzyystore gampang dicek kapan aja.</div></div>
-          </article>
-          <article class="faq-card">
-            <button type="button" class="faq-trigger" aria-expanded="false">
+          </div>
+          <div class="faq-card">
+            <button type="button" class="faq-trigger">
               <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-shield-halved"></i></span><span class="faq-question" data-i18n="faq_q3">Belanja di fawzyystore aman nggak?</span></span>
-              <span class="faq-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+              <i class="fa-solid fa-chevron-down faq-chevron"></i>
             </button>
             <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a3">Aman. Tiap pesanan dicatat sistem, pembayaran lewat jalur resmi, dan kalau ada kendala di tengah jalan tinggal kabarin admin fawzyystore.</div></div>
-          </article>
-          <article class="faq-card">
-            <button type="button" class="faq-trigger" aria-expanded="false">
-              <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-clock"></i></span><span class="faq-question" data-i18n="faq_q4">Proses kirimnya berapa lama?</span></span>
-              <span class="faq-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+          </div>
+          <div class="faq-card">
+            <button type="button" class="faq-trigger">
+              <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-bolt"></i></span><span class="faq-question" data-i18n="faq_q4">Proses kirimnya berapa lama?</span></span>
+              <i class="fa-solid fa-chevron-down faq-chevron"></i>
             </button>
             <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a4">Tergantung jenis paketnya. Paket instan/gamepass diproses cepat setelah pembayaran masuk, sedangkan sistem pending/pre-order ngikutin estimasi di kartu produk fawzyystore.</div></div>
-          </article>
-          <article class="faq-card">
-            <button type="button" class="faq-trigger" aria-expanded="false">
+          </div>
+          <div class="faq-card">
+            <button type="button" class="faq-trigger">
               <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-coins"></i></span><span class="faq-question" data-i18n="faq_q5">Minimal beli Robux di fawzyystore berapa?</span></span>
-              <span class="faq-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+              <i class="fa-solid fa-chevron-down faq-chevron"></i>
             </button>
             <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a5">Fleksibel kok, mulai dari nominal kecil buat ngepasin kebutuhan sampai paket besar sesuai stok yang lagi ready di fawzyystore.</div></div>
-          </article>
-          <article class="faq-card">
-            <button type="button" class="faq-trigger" aria-expanded="false">
+          </div>
+          <div class="faq-card">
+            <button type="button" class="faq-trigger">
               <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-wallet"></i></span><span class="faq-question" data-i18n="faq_q6">Bayarnya bisa pakai metode apa aja?</span></span>
-              <span class="faq-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+              <i class="fa-solid fa-chevron-down faq-chevron"></i>
             </button>
             <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a6">Support QRIS, e-wallet populer, transfer bank, sampai metode bayar praktis lain yang aktif di checkout fawzyystore.</div></div>
-          </article>
-          <article class="faq-card">
-            <button type="button" class="faq-trigger" aria-expanded="false">
+          </div>
+          <div class="faq-card">
+            <button type="button" class="faq-trigger">
               <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-headset"></i></span><span class="faq-question" data-i18n="faq_q7">Kalau pesanan nyangkut atau salah input gimana?</span></span>
-              <span class="faq-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+              <i class="fa-solid fa-chevron-down faq-chevron"></i>
             </button>
             <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a7">Langsung hubungi admin fawzyystore bawa bukti bayarnya, nanti dibantu cek dan arahin solusinya sampai beres.</div></div>
-          </article>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- CTA BANNER -->
-    <section class="cta-banner-section" id="cta-banner">
+    <!-- CTA -->
+    <section class="cta-banner-section">
       <div class="cta-banner-container">
         <div class="cta-banner-card">
           <div class="cta-banner-copy">
@@ -455,7 +472,7 @@
             <p data-i18n="cta_desc">Pilih paket favoritmu di fawzyystore atau tanya admin dulu kalau butuh bantuan.</p>
           </div>
           <div class="cta-banner-actions">
-            <a href="#produk" class="cta-btn-primary" data-i18n="cta_btn_primary"><i class="fa-solid fa-bolt"></i><span>Mulai Top Up</span></a>
+            <a href="#catalog" class="cta-btn-primary" data-i18n="cta_btn_primary"><i class="fa-solid fa-bolt"></i><span>Mulai Top Up</span></a>
             <a href="https://wa.me/6282120455523" target="_blank" rel="noopener noreferrer" class="cta-btn-secondary" data-i18n="cta_btn_secondary"><i class="fa-regular fa-comment-dots"></i><span>Tanya admin dulu</span></a>
           </div>
         </div>
@@ -463,28 +480,27 @@
     </section>
 
     <!-- FOOTER -->
-    <footer class="site-footer" id="footer">
+    <footer class="site-footer">
       <div class="footer-container">
         <div class="footer-grid">
-          <div class="footer-col footer-brand-col">
-            <a href="#top" class="footer-brand-link" aria-label="fawzyystore">
+          <div>
+            <a href="#top" class="footer-brand-link">
               <img src="logo.jpg" alt="fawzyystore" class="footer-logo" />
               <span class="footer-brand-name">fawzyystore</span>
             </a>
             <p class="footer-about" data-i18n="footer_about">Lapak top up Robux, gamepass, dan item game dengan proses praktis serta pencatatan transaksi transparan.</p>
             <div class="footer-status-chip"><span class="status-dot"></span><span data-i18n="footer_status">Layanan Online • Siap Proses</span></div>
           </div>
-          <div class="footer-col">
+          <div>
             <h3 class="footer-heading" data-i18n="footer_nav_title">Navigasi</h3>
             <ul class="footer-links">
-              <li><a href="#produk" data-nav-cat="robux" data-i18n="nav_robux">Top Up Robux</a></li>
-              <li><a href="#produk" data-nav-cat="all" data-i18n="nav_products">Produk</a></li>
-              <li><a href="#review" data-i18n="nav_review">Review</a></li>
-              <li><a href="#faq" data-i18n="nav_leaderboard">Leaderboard</a></li>
+              <li><a href="#catalog" data-nav-cat="robux" data-i18n="nav_robux">Top Up Robux</a></li>
+              <li><a href="#catalog" data-nav-cat="all" data-i18n="nav_products">Produk</a></li>
+              <li><a href="#reviewsSection" data-i18n="nav_review">Review</a></li>
               <li><a href="#faq" data-i18n="footer_faq_link">FAQ</a></li>
             </ul>
           </div>
-          <div class="footer-col">
+          <div>
             <h3 class="footer-heading" data-i18n="footer_help_title">Kontak Admin fawzyystore</h3>
             <ul class="footer-links">
               <li><a href="https://wa.me/6282120455523" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i><span data-i18n="footer_wa_admin">WA Admin</span></a></li>
@@ -494,108 +510,104 @@
           </div>
         </div>
         <div class="footer-bottom">
-          <span class="footer-copy" data-i18n="footer_copy">© 2026 fawzyystore. Hak cipta dilindungi.</span>
+          <p class="footer-copy" data-i18n="footer_copy">© 2026 fawzyystore. Hak cipta dilindungi.</p>
           <a href="#top" class="back-to-top" aria-label="Kembali ke atas"><i class="fa-solid fa-arrow-up"></i></a>
         </div>
       </div>
     </footer>
 
+    <!-- FLOATING CHAT ADMIN -->
+    <a href="https://wa.me/6282120455523" target="_blank" rel="noopener noreferrer" class="floating-chat-admin" aria-label="Chat Admin">
+      <i class="fa-regular fa-comment-dots"></i>
+      <span>Chat Admin</span>
+    </a>
+
     <!-- MODALS -->
-    <div id="mergedModalBackdrop" class="merged-modal-backdrop" style="display: none">
+    <div class="merged-modal-backdrop" id="mergedModalBackdrop" style="display: none">
       <div class="merged-modal-card" id="myOrdersModal" style="display: none">
-        <div class="merged-modal-head">
-          <h3>📦 Riwayat Pesanan Saya</h3>
-          <button type="button" class="auth-close-btn" data-close-merged>✕</button>
-        </div>
+        <div class="merged-modal-head"><h3>Riwayat Pesanan Saya</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
         <div id="myOrdersList"></div>
       </div>
 
       <div class="merged-modal-card" id="cartModal" style="display: none">
-        <div class="merged-modal-head">
-          <h3>🛒 Keranjang Belanja</h3>
-          <button type="button" class="auth-close-btn" data-close-merged>✕</button>
-        </div>
+        <div class="merged-modal-head"><h3>Keranjang Belanja</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
         <div id="cartItems"></div>
-        <div style="margin-top: 12px">
-          <div>Total: <strong id="cartTotal">Rp0</strong></div>
-          <input type="text" id="robloxUsername" placeholder="Username Roblox" style="width: 100%; margin: 8px 0; padding: 10px; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border-soft); color: var(--text-main)" />
-          <div class="roblox-verify-card" id="robloxPreviewBox">
-            <img id="robloxPreviewAvatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='999' fill='%2323242b'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%2371717a'/%3E%3Cpath d='M12 56c2-11 10-17 20-17s18 6 20 17' fill='%2371717a'/%3E%3C/svg%3E" alt="Avatar Roblox" class="roblox-sheet-avatar" />
-            <div class="roblox-sheet-info">
-              <div class="roblox-sheet-name-row">
-                <span id="robloxDisplayName" class="roblox-sheet-name">Ketik username</span>
-                <span id="robloxVerifiedBadge" class="roblox-check-badge" style="display: none"><i class="fa-solid fa-check"></i></span>
-              </div>
-              <div id="robloxHandleText" class="roblox-sheet-handle">@username</div>
-              <div id="robloxPreviewStatus" class="roblox-sheet-status">Cek akun otomatis</div>
-            </div>
-            <a id="robloxProfileLink" href="https://www.roblox.com" target="_blank" rel="noopener" class="roblox-ext-link" title="Buka profil Roblox"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-          </div>
-          <button type="button" class="auth-submit-btn" id="startCheckoutBtn" style="margin-top: 10px">Lanjut Pembayaran</button>
+        <div class="auth-input-group" style="margin-top: 12px">
+          <label for="robloxUsername">Username Roblox</label>
+          <input type="text" id="robloxUsername" placeholder="Masukkan username Roblox..." />
         </div>
+        <div class="roblox-verify-card" id="robloxPreviewCard">
+          <img id="robloxPreviewAvatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='999' fill='%2323242b'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%2371717a'/%3E%3Cpath d='M12 56c2-11 10-17 20-17s18 6 20 17' fill='%2371717a'/%3E%3C/svg%3E" alt="Avatar" class="roblox-sheet-avatar" />
+          <div class="roblox-sheet-info">
+            <div class="roblox-sheet-name-row">
+              <span id="robloxPreviewName" class="roblox-sheet-name">Ketik username</span>
+              <span id="robloxPreviewBadge" class="roblox-check-badge" style="display:none"><i class="fa-solid fa-check"></i></span>
+            </div>
+            <div id="robloxPreviewHandle" class="roblox-sheet-handle">@username</div>
+            <div id="robloxPreviewStatus" class="roblox-sheet-status">Cek akun otomatis</div>
+          </div>
+          <a id="robloxProfileLink" href="https://www.roblox.com" target="_blank" rel="noopener noreferrer" class="roblox-ext-link" aria-label="Profil Roblox"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0"><strong>Total:</strong><strong id="cartTotal">Rp0</strong></div>
+        <button type="button" class="auth-submit-btn" id="startCheckoutBtn">Lanjut Pembayaran</button>
       </div>
 
       <div class="merged-modal-card" id="paymentModal" style="display: none">
-        <div class="merged-modal-head">
-          <h3>💳 Pembayaran (<span id="modalOrderNo">FS</span>)</h3>
-          <button type="button" class="auth-close-btn" data-close-merged>✕</button>
-        </div>
-        <select id="paymentMethodSelect" style="width: 100%; padding: 10px; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border-soft); color: var(--text-main); margin-bottom: 10px">
-          <option value="qris">All QRIS</option>
+        <div class="merged-modal-head"><h3>Pembayaran Pesanan</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
+        <p>No. Order: <strong id="modalOrderNo">-</strong></p>
+        <p id="modalTotalPay" style="margin: 6px 0 10px">Total: Rp0</p>
+        <select id="paymentMethodSelect" class="lang-toggle" style="width: 100%; border-radius: 10px; justify-content: space-between">
+          <option value="qris">QRIS (All E-Wallet &amp; Bank)</option>
           <option value="dana">DANA</option>
           <option value="gopay">GoPay</option>
           <option value="shopeepay">ShopeePay</option>
           <option value="seabank">SeaBank</option>
           <option value="ovo">OVO</option>
         </select>
-        <div id="paymentInfoBox" style="background: var(--bg-input); padding: 12px; border-radius: 10px; margin-bottom: 10px"></div>
-        <div id="modalTotalPay" style="margin-bottom: 10px"></div>
-        <input type="file" id="paymentProofInput" accept="image/*" style="width: 100%; margin-bottom: 10px" />
-        <button type="button" class="auth-submit-btn" id="submitProofBtn">Kirim Bukti &amp; Masuk Antrean</button>
+        <div id="paymentInfoBox" class="merged-order-item" style="margin-top: 10px"></div>
+        <button type="button" class="auth-submit-btn" id="submitProofBtn" style="margin-top: 12px">Saya Sudah Bayar</button>
       </div>
 
       <div class="merged-modal-card" id="checkOrderModal" style="display: none">
-        <div class="merged-modal-head">
-          <h3>🔍 Cek Pesanan ID FS</h3>
-          <button type="button" class="auth-close-btn" data-close-merged>✕</button>
+        <div class="merged-modal-head"><h3>Cek Status Pesanan (FS)</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
+        <div style="display: flex; gap: 8px">
+          <input type="text" id="searchInvoiceInput" placeholder="Contoh: FS26121234" class="lang-toggle" style="flex: 1; border-radius: 10px; text-align: left" />
+          <button type="button" class="auth-submit-btn" id="searchInvoiceBtn" style="width: auto; padding: 0 18px">Cari</button>
         </div>
-        <input type="text" id="searchInvoiceInput" placeholder="Contoh: FS26124892" style="width: 100%; padding: 10px; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border-soft); color: var(--text-main); margin-bottom: 10px" />
-        <button type="button" class="auth-submit-btn" id="searchInvoiceBtn">Cek Pesanan</button>
-        <div id="searchInvoiceResult" style="margin-top: 10px"></div>
+        <div id="searchInvoiceResult" style="margin-top: 12px"></div>
       </div>
 
       <div class="merged-modal-card" id="adminModal" style="display: none">
-        <div class="merged-modal-head">
-          <h3>🔒 Panel Admin</h3>
-          <button type="button" class="auth-close-btn" data-close-merged>✕</button>
-        </div>
+        <div class="merged-modal-head"><h3>Panel Admin fawzyystore</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
+        <h4 style="margin-bottom: 8px">Akun Menunggu Verifikasi</h4>
+        <div id="adminPendingUsersList" style="margin-bottom: 16px"></div>
+        <h4 style="margin-bottom: 8px">Daftar Pesanan</h4>
         <div id="adminOrderList"></div>
-        <hr style="margin: 14px 0; opacity: 0.25" />
-        <h4 style="margin-bottom: 8px">⏳ Antrean Verifikasi Akun Baru</h4>
-        <div id="adminPendingUsersList"></div>
       </div>
     </div>
 
     <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-      import { getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+      import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
       const firebaseConfig = {
-        apiKey: "AIzaSyDF_95CRMWQ06eDV51Kzd_Js2CJt3YNmHU",
-        authDomain: "fawzyy-store.firebaseapp.com",
-        projectId: "fawzyy-store",
-        storageBucket: "fawzyy-store.firebasestorage.app",
-        messagingSenderId: "479852014201",
-        appId: "1:479852014201:web:631d5d69200e6bcd5e42a8",
-        measurementId: "G-N5LXRSXRRJ",
+        apiKey: "AIzaSyD4k0Z5qL8mN2pR6tV9wX1yZ3aB5cD7eF",
+        authDomain: "fawzyystore-db.firebaseapp.com",
+        projectId: "fawzyystore-db",
+        storageBucket: "fawzyystore-db.appspot.com",
+        messagingSenderId: "123456789012",
+        appId: "1:123456789012:web:abcdef123456",
       };
 
-      const app = initializeApp(firebaseConfig);
-      window.db = getFirestore(app);
-      window.firebaseCollections = { collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot };
-      window.dispatchEvent(new Event("firebase-ready"));
+      try {
+        const app = initializeApp(firebaseConfig);
+        window.db = getFirestore(app);
+        window.firebaseCollections = { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc };
+        window.dispatchEvent(new Event("firebase-ready"));
+      } catch (err) {
+        console.warn("Firebase init skipped:", err);
+      }
     </script>
-
     <script src="script.js"></script>
   </body>
 </html>
