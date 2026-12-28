@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const GOOGLE_CLIENT_ID =
     "571088132754-78seinpkcbv05l1ndtgml26e9u4657la.apps.googleusercontent.com";
   const DISCORD_CLIENT_ID = "1572462788977369108";
-  const X_CLIENT_ID = "bzk5WUZzNWNwWmU1VVl6aG94YzE6MTpjaQ";
+  const X_CLIENT_ID = "UTd0N216ZGlzNU1RRVJGb0hYMDg6MTpjaQ";
   const ASSET_BASE = ""; // ubah ke "./" atau "public/" jika gambar tidak sejajar dengan index.html
 
   // Ikon muka kosong (tanpa foto rbx) saat username belum ada / gagal dicek
