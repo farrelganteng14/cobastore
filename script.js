@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded", () => {
       name: "Drag Drive Simulator",
       category: "gift",
       badge: "POPULER",
-      cover: "drag.jpg",
+      cover: "poster.jpg",
       desc: "Gamepass & Cash DDS untuk Drag Drive Simulator (bukan private server).",
       popular: 1,
       rating: 5.0,
