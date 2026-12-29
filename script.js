@@ -189,7 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const STATUSES_MERGED = ["PENDING", "DIPROSES", "SIAP DIAMBIL", "SELESAI"];
   const PAYMENT_INFO_MERGED = {
-    qris: "Scan QRIS (qriss2.jpg) dengan All E-Wallet / Bank.",
+    qris: "Scan QRIS Dinamis (deteksi lunas otomatis, tanpa kirim bukti).",
     dana: "DANA: 082120455523 a.n. Farrel A.F",
     gopay: "GoPay: 082120455523 a.n. Farrel A.F",
     shopeepay: "ShopeePay: 082120455523 a.n. Farrel A.F",
@@ -207,6 +207,9 @@ document.addEventListener("DOMContentLoaded", () => {
   let selectedGameId = null;
   let mergedCheckout = null;
   let dynamicQrisData = null;
+  let qrisPollTimer = null;
+  let qrisCountdownTimer = null;
+  let qrisOrderSaved = false;
   let verifiedRoblox = null;
   let robloxLookupTimer = null;
   let robloxLookupSeq = 0;
@@ -234,6 +237,24 @@ document.addEventListener("DOMContentLoaded", () => {
     themeToast.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => themeToast.classList.remove("show"), 2600);
+  }
+
+  function stopQrisWatchers() {
+    if (qrisPollTimer) {
+      clearInterval(qrisPollTimer);
+      qrisPollTimer = null;
+    }
+    if (qrisCountdownTimer) {
+      clearInterval(qrisCountdownTimer);
+      qrisCountdownTimer = null;
+    }
+  }
+
+  function formatRemainingMs(ms) {
+    const sec = Math.max(0, Math.floor(ms / 1000));
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
   }
 
   function getRegisteredUsers() {
@@ -716,6 +737,7 @@ document.addEventListener("DOMContentLoaded", () => {
     backdrop.style.display = "flex";
   }
   function closeMergedModal() {
+    stopQrisWatchers();
     const backdrop = document.getElementById("mergedModalBackdrop");
     if (backdrop) backdrop.style.display = "none";
   }
@@ -975,13 +997,106 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("startCheckoutBtn")?.click();
   });
 
+  function setProofUiVisibility(isQrisAuto) {
+    const proofInput = document.getElementById("paymentProofInput");
+    const proofWrap = proofInput?.closest(".auth-input-group");
+    const submitBtn = document.getElementById("submitProofBtn");
+    if (proofWrap) proofWrap.style.display = isQrisAuto ? "none" : "";
+    if (submitBtn) submitBtn.style.display = isQrisAuto ? "none" : "";
+  }
+
+  async function finalizeOrder(paidStatus = "PENDING") {
+    if (qrisOrderSaved || !mergedCheckout || !window.db) return;
+    qrisOrderSaved = true;
+    stopQrisWatchers();
+
+    const { collection, addDoc } = window.firebaseCollections;
+    const qrisMeta = dynamicQrisData?.payment_id
+      ? {
+          payment_id: dynamicQrisData.payment_id,
+          total_amount: dynamicQrisData.total_amount ?? mergedCheckout.total,
+          unique_code: dynamicQrisData.unique_code ?? 0,
+        }
+      : null;
+
+    await addDoc(collection(window.db, "orders"), {
+      ...mergedCheckout,
+      status: paidStatus,
+      paymentMethod: document.getElementById("paymentMethodSelect")?.value || "qris",
+      qris: qrisMeta,
+    });
+
+    mergedCart = [];
+    mergedCheckout = null;
+    dynamicQrisData = null;
+    verifiedRoblox = null;
+    renderCartMerged();
+    closeMergedModal();
+    renderMyOrdersMerged();
+    openMergedModal("myOrdersModal");
+    showThemeToast(
+      paidStatus === "DIPROSES"
+        ? "Pembayaran QRIS terdeteksi LUNAS otomatis!"
+        : "Pesanan masuk antrean!",
+    );
+  }
+
+  function startQrisWatchers(data) {
+    stopQrisWatchers();
+    qrisOrderSaved = false;
+
+    const expiresAtMs = data?.expires_at
+      ? Date.parse(data.expires_at)
+      : Date.now() + 30 * 60 * 1000;
+
+    const updateCountdown = () => {
+      const cdEl = document.getElementById("qrisCountdownText");
+      if (!cdEl) return;
+      const sisa = expiresAtMs - Date.now();
+      if (sisa <= 0) {
+        cdEl.textContent = "Waktu QRIS habis (30 menit). Silakan buat ulang.";
+        stopQrisWatchers();
+        return;
+      }
+      cdEl.textContent = `Sisa waktu bayar: ${formatRemainingMs(sisa)}`;
+    };
+
+    updateCountdown();
+    qrisCountdownTimer = setInterval(updateCountdown, 1000);
+
+    if (!data?.payment_id) return;
+
+    const checkOnce = async () => {
+      if (qrisOrderSaved || Date.now() >= expiresAtMs) return;
+      try {
+        const stRes = await fetch(
+          `/api/qris-status?payment_id=${encodeURIComponent(data.payment_id)}`,
+        );
+        const stData = await stRes.json();
+        const status = String(stData?.status || "").toUpperCase();
+        if (stRes.ok && status === "PAID") {
+          await finalizeOrder("DIPROSES");
+        } else if (status === "EXPIRED") {
+          stopQrisWatchers();
+          const cdEl = document.getElementById("qrisCountdownText");
+          if (cdEl) cdEl.textContent = "QRIS kedaluwarsa.";
+        }
+      } catch (_) {}
+    };
+
+    setTimeout(checkOnce, 4000);
+    qrisPollTimer = setInterval(checkOnce, 5000);
+  }
+
   async function renderPaymentInfoMerged(method) {
+    stopQrisWatchers();
     const box = document.getElementById("paymentInfoBox");
     if (!box) return;
     const text = PAYMENT_INFO_MERGED[method] || PAYMENT_INFO_MERGED.qris;
 
     if (method !== "qris") {
       dynamicQrisData = null;
+      setProofUiVisibility(false);
       if (mergedCheckout) {
         document.getElementById("modalTotalPay").textContent = `Total: ${rp(mergedCheckout.total)}`;
       }
@@ -990,6 +1105,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (!mergedCheckout) {
+      setProofUiVisibility(false);
       box.innerHTML = `<div>${escM(text)}</div><img src="${escM(assetUrl("qriss2.jpg"))}" alt="QRIS" class="merged-qris-img" />`;
       return;
     }
@@ -1012,15 +1128,18 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       dynamicQrisData = data;
+      setProofUiVisibility(true);
+
       const payTotal = Number(data.total_amount ?? mergedCheckout.total);
       document.getElementById("modalTotalPay").textContent =
         `Total Bayar: ${rp(payTotal)} (Kode unik: ${data.unique_code || 0})`;
 
       box.innerHTML = `
         <div style="text-align:center">
-          <div style="font-size:12.5px;margin-bottom:8px">Scan QRIS Dinamis • ID: <code>${escM(data.payment_id || "-")}</code></div>
+          <div style="font-size:12.5px;margin-bottom:6px">Scan QRIS Dinamis • ID: <code>${escM(data.payment_id || "-")}</code></div>
+          <div id="qrisCountdownText" style="font-size:12.5px;font-weight:700;color:#4ade80;margin-bottom:8px">Sisa waktu bayar: 30:00</div>
           <div id="dynamicQrCanvas" style="display:flex;justify-content:center;padding:8px;background:#fff;border-radius:12px;width:max-content;margin:0 auto"></div>
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">Nominal pas: <strong>${rp(payTotal)}</strong></div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">Transfer nominal pas: <strong>${rp(payTotal)}</strong> • Otomatis terdeteksi lunas</div>
         </div>`;
 
       const qrEl = document.getElementById("dynamicQrCanvas");
@@ -1029,11 +1148,14 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (data.qr_string && typeof QRCode !== "undefined") {
         new QRCode(qrEl, { text: data.qr_string, width: 210, height: 210 });
       }
+
+      startQrisWatchers(data);
     } catch (err) {
       dynamicQrisData = null;
+      setProofUiVisibility(false);
       box.innerHTML = `
         <div style="color:#f87171;font-size:12px;margin-bottom:6px">QRIS otomatis gagal (${escM(err.message)}), pakai QRIS cadangan:</div>
-        <div>${escM(text)}</div>
+        <div>Scan QRIS (qriss2.jpg) dengan All E-Wallet / Bank.</div>
         <img src="${escM(assetUrl("qriss2.jpg"))}" alt="QRIS" class="merged-qris-img" onerror="this.onerror=null;this.src='${escM(assetUrl("qriss.jpg"))}';" />`;
     }
   }
@@ -1047,6 +1169,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const now = new Date();
     const orderNo = `FS${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}${Math.floor(1000 + Math.random() * 9000)}`;
     dynamicQrisData = null;
+    qrisOrderSaved = false;
     mergedCheckout = {
       orderNo,
       buyer: currentUser.name,
@@ -1072,14 +1195,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!mergedCheckout || !window.db) return;
 
     let finalStatus = mergedCheckout.status || "PENDING";
-    let qrisMeta = null;
-
     if (dynamicQrisData?.payment_id) {
-      qrisMeta = {
-        payment_id: dynamicQrisData.payment_id,
-        total_amount: dynamicQrisData.total_amount ?? mergedCheckout.total,
-        unique_code: dynamicQrisData.unique_code ?? 0,
-      };
       try {
         const stRes = await fetch(`/api/qris-status?payment_id=${encodeURIComponent(dynamicQrisData.payment_id)}`);
         const stData = await stRes.json();
@@ -1089,22 +1205,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (_) {}
     }
 
-    const { collection, addDoc } = window.firebaseCollections;
-    await addDoc(collection(window.db, "orders"), {
-      ...mergedCheckout,
-      status: finalStatus,
-      paymentMethod: document.getElementById("paymentMethodSelect")?.value || "qris",
-      qris: qrisMeta,
-    });
-    mergedCart = [];
-    mergedCheckout = null;
-    dynamicQrisData = null;
-    verifiedRoblox = null;
-    renderCartMerged();
-    closeMergedModal();
-    renderMyOrdersMerged();
-    openMergedModal("myOrdersModal");
-    showThemeToast(finalStatus === "DIPROSES" ? "Pembayaran terdeteksi LUNAS!" : "Pesanan masuk antrean!");
+    await finalizeOrder(finalStatus);
   });
 
   // RIWAYAT BUYER
