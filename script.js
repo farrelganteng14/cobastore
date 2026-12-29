@@ -161,15 +161,13 @@ document.addEventListener("DOMContentLoaded", () => {
       id: "fish-it",
       name: "Fish It!",
       category: "gift",
-      badge: "BARU",
+      badge: "COMING SOON",
+      comingSoon: true,
       cover: "wel2.jpg",
-      desc: "Gift item & paket Fish It! (bisa kamu edit/tambah itemnya kapan aja di script.js).",
+      desc: "Segera hadir! Daftar item & paket Fish It! sedang disiapkan.",
       popular: 2,
       rating: 5.0,
-      items: [
-        { id: 201, name: "Starter Fish Pack", section: "Game Passes", price: 15000, desc: "Paket awal Fish It!", image: "kado.jpg" },
-        { id: 202, name: "Pro Angler Pass", section: "Game Passes", price: 25000, desc: "Akses fitur mancing ekstra", image: "premium.jpg" },
-      ],
+      items: [],
     },
     {
       id: "robux-topup",
@@ -629,8 +627,8 @@ document.addEventListener("DOMContentLoaded", () => {
             </div>
             <div class="game-card-body">
               <div class="game-card-title">${escM(g.name)}</div>
-              <div class="game-card-sub">${g.items.length} item tersedia • ★ ${g.rating.toFixed(1)}</div>
-              <div class="game-card-price">Mulai ${rp(getGameMinPrice(g))}</div>
+              <div class="game-card-sub">${g.comingSoon ? "Segera hadir" : `${g.items.length} item tersedia`} • ★ ${g.rating.toFixed(1)}</div>
+              <div class="game-card-price">${g.comingSoon ? "Coming Soon" : `Mulai ${rp(getGameMinPrice(g))}`}</div>
             </div>
           </div>`).join("")
       : `<div class="tx-empty-state">Game tidak ditemukan.</div>`;
@@ -644,17 +642,32 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("gameDetailView").style.display = "block";
     document.getElementById("catalogHeading").textContent = game.name;
     document.getElementById("detailGameImg").src = assetUrl(game.cover);
-    document.getElementById("detailGameBadge").textContent = game.category === "robux" ? "ROBUX" : "GIFT IN GAME";
+    document.getElementById("detailGameBadge").textContent = game.comingSoon ? "COMING SOON" : game.category === "robux" ? "ROBUX" : "GIFT IN GAME";
     document.getElementById("detailGameTitle").textContent = game.name;
     document.getElementById("detailGameDesc").textContent = game.desc;
-    document.getElementById("detailGameStats").textContent = `★ ${game.rating.toFixed(1)} • ${game.items.length} item tersedia`;
-    document.getElementById("detailGamePrice").textContent = `Mulai ${rp(getGameMinPrice(game))}`;
+    document.getElementById("detailGameStats").textContent = game.comingSoon
+      ? `★ ${game.rating.toFixed(1)} • Coming Soon`
+      : `★ ${game.rating.toFixed(1)} • ${game.items.length} item tersedia`;
+    document.getElementById("detailGamePrice").textContent = game.comingSoon ? "Coming Soon" : `Mulai ${rp(getGameMinPrice(game))}`;
     document.getElementById("itemSearchInput").value = "";
+
+    if (game.comingSoon) {
+      document.getElementById("gameItemsContainer").innerHTML = `
+        <div class="tx-empty-state" style="padding:28px;text-align:center">
+          <i class="fa-solid fa-clock"></i>
+          <div style="margin-top:8px;font-weight:700">Coming Soon</div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px">Item ${escM(game.name)} belum dibuka untuk order.</div>
+        </div>`;
+      renderSidebarCart();
+      return;
+    }
+
     renderGameItems(game);
     renderSidebarCart();
   }
 
   function renderGameItems(game) {
+    if (game?.comingSoon) return;
     const q = (document.getElementById("itemSearchInput")?.value || "").trim().toLowerCase();
     const container = document.getElementById("gameItemsContainer");
     const items = (game.items || []).filter((it) => !q || it.name.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q));
@@ -683,7 +696,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("backToGamesBtn")?.addEventListener("click", renderGameList);
   document.getElementById("itemSearchInput")?.addEventListener("input", () => {
     const game = GAMES_CATALOG.find((g) => g.id === selectedGameId);
-    if (game) renderGameItems(game);
+    if (game && !game.comingSoon) renderGameItems(game);
   });
 
   document.getElementById("categoryTabs")?.addEventListener("click", (e) => {
@@ -717,6 +730,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!btn) return;
     const [gameId, itemId] = btn.dataset.addItem.split(":");
     const game = GAMES_CATALOG.find((g) => g.id === gameId);
+    if (game?.comingSoon) return showThemeToast(`${game.name} masih Coming Soon.`);
     const item = game?.items.find((i) => String(i.id) === itemId);
     if (!item) return;
     const existing = mergedCart.find((c) => c.id === item.id && c.gameId === game.id);
@@ -1131,8 +1145,9 @@ document.addEventListener("DOMContentLoaded", () => {
       setProofUiVisibility(true);
 
       const payTotal = Number(data.total_amount ?? mergedCheckout.total);
+      const adminFee = Number(data.unique_code || 0);
       document.getElementById("modalTotalPay").textContent =
-        `Total Bayar: ${rp(payTotal)} (Kode unik: ${data.unique_code || 0})`;
+        `Total Bayar: ${rp(payTotal)} (Biaya admin: ${rp(adminFee)})`;
 
       box.innerHTML = `
         <div style="text-align:center">
