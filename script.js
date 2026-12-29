@@ -1245,21 +1245,36 @@ document.addEventListener("DOMContentLoaded", () => {
     const box = document.getElementById("adminOrderList");
     if (!box) return;
     box.innerHTML = mergedOrders.length
-      ? mergedOrders.map((o) => `
-          <div class="merged-order-item">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <strong>${escM(o.orderNo)}</strong>
-              <div style="display:flex;align-items:center;gap:8px">
-                <span>${escM(o.status)}</span>
-                <button type="button" class="admin-delete-btn" data-adm-del="${escM(o.id)}"><i class="fa-solid fa-trash"></i> Hapus</button>
+      ? mergedOrders.map((o) => {
+          const itemsList = Array.isArray(o.items) && o.items.length
+            ? o.items.map((i) => {
+                const name = typeof i === "string" ? i : i?.name || "Item";
+                const qty = typeof i === "string" ? 1 : Number(i?.qty) || 1;
+                const game = typeof i === "object" && i?.gameName ? ` (${i.gameName})` : "";
+                return `<li>${escM(name)}${escM(game)} <strong>x${qty}</strong></li>`;
+              }).join("")
+            : "<li>Detail item tidak tercatat</li>";
+
+          const payMethod = escM((o.paymentMethod || "-").toUpperCase());
+          const qrisId = o.qris?.payment_id ? ` • QRIS: <code>${escM(o.qris.payment_id)}</code>` : "";
+
+          return `
+            <div class="merged-order-item">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <strong>${escM(o.orderNo)}</strong>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span>${escM(o.status)}</span>
+                  <button type="button" class="admin-delete-btn" data-adm-del="${escM(o.id)}"><i class="fa-solid fa-trash"></i> Hapus</button>
+                </div>
               </div>
-            </div>
-            <small>${escM(o.buyer || "-")} • Roblox: ${escM(o.roblox || "-")} • ${rp(o.total || 0)}</small>
-            <input type="text" class="admin-note-input" id="admNote-${escM(o.id)}" value="${escM(o.adminNote || "")}" placeholder="Tulis catatan admin untuk buyer (misal: sudah di-gift / cek invite)..." />
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-              ${STATUSES_MERGED.map((st) => `<button type="button" class="lang-toggle" data-adm-id="${escM(o.id)}" data-adm-st="${st}">${st}</button>`).join("")}
-            </div>
-          </div>`).join("")
+              <small>${escM(o.buyer || "-")} • Roblox: ${escM(o.roblox || "-")} • ${rp(o.total || 0)} • ${payMethod}${qrisId}</small>
+              <ul style="margin:6px 0 8px 18px;font-size:12.5px;line-height:1.45">${itemsList}</ul>
+              <input type="text" class="admin-note-input" id="admNote-${escM(o.id)}" value="${escM(o.adminNote || "")}" placeholder="Tulis catatan admin untuk buyer (misal: sudah di-gift / cek invite)..." />
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                ${STATUSES_MERGED.map((st) => `<button type="button" class="lang-toggle" data-adm-id="${escM(o.id)}" data-adm-st="${st}">${st}</button>`).join("")}
+              </div>
+            </div>`;
+        }).join("")
       : "<p>Belum ada pesanan.</p>";
   }
 
