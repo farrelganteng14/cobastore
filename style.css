@@ -1298,4 +1298,11 @@ html[data-theme="light"] .moon-icon { opacity: 1; }
 
 @media (max-width: 390px) {
   .game-grid, .game-items-grid { grid-template-columns: 1fr; }
+  #adminModal .merged-order-item {
+  padding: 12px;
+  border-radius: 12px;
+}
+#adminModal .admin-delete-btn {
+  white-space: nowrap;
+}
 }
