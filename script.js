@@ -206,6 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let mergedCategory = "all";
   let selectedGameId = null;
   let mergedCheckout = null;
+  let dynamicQrisData = null;
   let verifiedRoblox = null;
   let robloxLookupTimer = null;
   let robloxLookupSeq = 0;
@@ -473,7 +474,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("langToggle")?.addEventListener("click", () => applyLanguage(currentLang === "id" ? "en" : "id"));
 
-  // SLIDER (pause saat hover / tab tidak aktif)
+  // SLIDER
   const sliderWrapper = document.querySelector(".slider-wrapper");
   const slides = document.querySelectorAll(".slide");
   const dots = document.querySelectorAll(".dot");
@@ -494,7 +495,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!sliderPaused && document.visibilityState === "visible") showSlide(slideIdx + 1);
   }, 6500);
 
-  // STATS & TRANSAKSI SUKSES TERBARU (MURNI DARI FIRESTORE SELESAI)
+  // STATS & TRANSAKSI SUKSES TERBARU
   function getCompletedOrders() {
     return mergedOrders.filter((o) => String(o.status || "").toUpperCase() === "SELESAI");
   }
@@ -852,7 +853,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     syncRobloxVerifyCard({ displayName: username, username, statusText: `Mengecek @${username}...` });
 
-    // 1. Pakai endpoint serverless kamu (/api/roblox)
     try {
       const apiRes = await fetchWithTimeout(`/api/roblox?username=${encodeURIComponent(username)}`, {}, 4500);
       if (seq !== robloxLookupSeq) return null;
@@ -894,7 +894,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (_) {}
 
-    // 2. Fallback proxy publik jika /api/roblox tidak aktif
     const proxies = [
       "https://users.roproxy.com/v1/usernames/users",
       "https://corsproxy.io/?" + encodeURIComponent("https://users.roblox.com/v1/usernames/users"),
@@ -976,13 +975,67 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("startCheckoutBtn")?.click();
   });
 
-  function renderPaymentInfoMerged(method) {
+  async function renderPaymentInfoMerged(method) {
     const box = document.getElementById("paymentInfoBox");
     if (!box) return;
     const text = PAYMENT_INFO_MERGED[method] || PAYMENT_INFO_MERGED.qris;
-    box.innerHTML = method === "qris"
-      ? `<div>${escM(text)}</div><img src="${escM(assetUrl("qriss2.jpg"))}" alt="QRIS" class="merged-qris-img" onerror="this.onerror=null;this.src='${escM(assetUrl("qriss.jpg"))}';" />`
-      : `<div>${escM(text)}</div>`;
+
+    if (method !== "qris") {
+      dynamicQrisData = null;
+      if (mergedCheckout) {
+        document.getElementById("modalTotalPay").textContent = `Total: ${rp(mergedCheckout.total)}`;
+      }
+      box.innerHTML = `<div>${escM(text)}</div>`;
+      return;
+    }
+
+    if (!mergedCheckout) {
+      box.innerHTML = `<div>${escM(text)}</div><img src="${escM(assetUrl("qriss2.jpg"))}" alt="QRIS" class="merged-qris-img" />`;
+      return;
+    }
+
+    box.innerHTML = `<div>Membuat QRIS dinamis untuk <strong>${rp(mergedCheckout.total)}</strong>...</div>`;
+
+    try {
+      const res = await fetch("/api/qris-create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invoice: mergedCheckout.orderNo,
+          amount: Math.round(Number(mergedCheckout.total || 0)),
+          description: `Order ${mergedCheckout.orderNo} (${mergedCheckout.roblox})`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || (!data?.qr_string && !data?.qr_url)) {
+        throw new Error(data?.error || "QRIS dinamis gagal dibuat");
+      }
+
+      dynamicQrisData = data;
+      const payTotal = Number(data.total_amount ?? mergedCheckout.total);
+      document.getElementById("modalTotalPay").textContent =
+        `Total Bayar: ${rp(payTotal)} (Kode unik: ${data.unique_code || 0})`;
+
+      box.innerHTML = `
+        <div style="text-align:center">
+          <div style="font-size:12.5px;margin-bottom:8px">Scan QRIS Dinamis • ID: <code>${escM(data.payment_id || "-")}</code></div>
+          <div id="dynamicQrCanvas" style="display:flex;justify-content:center;padding:8px;background:#fff;border-radius:12px;width:max-content;margin:0 auto"></div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">Nominal pas: <strong>${rp(payTotal)}</strong></div>
+        </div>`;
+
+      const qrEl = document.getElementById("dynamicQrCanvas");
+      if (data.qr_url) {
+        qrEl.innerHTML = `<img src="${escM(data.qr_url)}" alt="QRIS Dinamis" class="merged-qris-img" style="margin:0" />`;
+      } else if (data.qr_string && typeof QRCode !== "undefined") {
+        new QRCode(qrEl, { text: data.qr_string, width: 210, height: 210 });
+      }
+    } catch (err) {
+      dynamicQrisData = null;
+      box.innerHTML = `
+        <div style="color:#f87171;font-size:12px;margin-bottom:6px">QRIS otomatis gagal (${escM(err.message)}), pakai QRIS cadangan:</div>
+        <div>${escM(text)}</div>
+        <img src="${escM(assetUrl("qriss2.jpg"))}" alt="QRIS" class="merged-qris-img" onerror="this.onerror=null;this.src='${escM(assetUrl("qriss.jpg"))}';" />`;
+    }
   }
 
   document.getElementById("startCheckoutBtn")?.addEventListener("click", async () => {
@@ -993,6 +1046,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const acc = verifiedRoblox?.username?.toLowerCase() === roblox.toLowerCase() ? verifiedRoblox : await lookupRobloxAccount(roblox);
     const now = new Date();
     const orderNo = `FS${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}${Math.floor(1000 + Math.random() * 9000)}`;
+    dynamicQrisData = null;
     mergedCheckout = {
       orderNo,
       buyer: currentUser.name,
@@ -1008,24 +1062,49 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     document.getElementById("modalOrderNo").textContent = orderNo;
     document.getElementById("modalTotalPay").textContent = `Total: ${rp(mergedCheckout.total)}`;
-    renderPaymentInfoMerged(document.getElementById("paymentMethodSelect")?.value || "qris");
     openMergedModal("paymentModal");
+    await renderPaymentInfoMerged(document.getElementById("paymentMethodSelect")?.value || "qris");
   });
 
   document.getElementById("paymentMethodSelect")?.addEventListener("change", (e) => renderPaymentInfoMerged(e.target.value));
 
   document.getElementById("submitProofBtn")?.addEventListener("click", async () => {
     if (!mergedCheckout || !window.db) return;
+
+    let finalStatus = mergedCheckout.status || "PENDING";
+    let qrisMeta = null;
+
+    if (dynamicQrisData?.payment_id) {
+      qrisMeta = {
+        payment_id: dynamicQrisData.payment_id,
+        total_amount: dynamicQrisData.total_amount ?? mergedCheckout.total,
+        unique_code: dynamicQrisData.unique_code ?? 0,
+      };
+      try {
+        const stRes = await fetch(`/api/qris-status?payment_id=${encodeURIComponent(dynamicQrisData.payment_id)}`);
+        const stData = await stRes.json();
+        if (stRes.ok && String(stData?.status || "").toUpperCase() === "PAID") {
+          finalStatus = "DIPROSES";
+        }
+      } catch (_) {}
+    }
+
     const { collection, addDoc } = window.firebaseCollections;
-    await addDoc(collection(window.db, "orders"), mergedCheckout);
+    await addDoc(collection(window.db, "orders"), {
+      ...mergedCheckout,
+      status: finalStatus,
+      paymentMethod: document.getElementById("paymentMethodSelect")?.value || "qris",
+      qris: qrisMeta,
+    });
     mergedCart = [];
     mergedCheckout = null;
+    dynamicQrisData = null;
     verifiedRoblox = null;
     renderCartMerged();
     closeMergedModal();
     renderMyOrdersMerged();
     openMergedModal("myOrdersModal");
-    showThemeToast("Pesanan masuk antrean!");
+    showThemeToast(finalStatus === "DIPROSES" ? "Pembayaran terdeteksi LUNAS!" : "Pesanan masuk antrean!");
   });
 
   // RIWAYAT BUYER
