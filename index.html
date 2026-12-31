@@ -20,7 +20,13 @@
   </head>
   <body>
     <!-- AUTH FULLSCREEN -->
-    <section class="auth-fullscreen-page" id="authFullscreenPage" aria-label="Autentikasi Akun">
+    <section
+      class="auth-fullscreen-page"
+      id="authFullscreenPage"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Autentikasi Akun"
+    >
       <div class="auth-page-container">
         <div class="auth-left-banner">
           <div class="auth-banner-content">
@@ -128,7 +134,7 @@
                   </div>
                 </div>
                 <div class="auth-terms-group">
-                  <input type="checkbox" id="regTerms" required />
+                  <input type="checkbox" id="regTerms" />
                   <label for="regTerms">Saya menyetujui <a href="#faq">ketentuan layanan</a> fawzyystore.</label>
                 </div>
                 <button type="submit" class="auth-submit-btn">Daftar Sekarang</button>
