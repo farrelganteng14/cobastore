@@ -320,8 +320,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("tabLoginBtn")?.addEventListener("click", () => switchAuthTab("login"));
   document.getElementById("tabRegisterBtn")?.addEventListener("click", () => switchAuthTab("register"));
   document.getElementById("authCloseBtn")?.addEventListener("click", closeAuthPage);
-  document.querySelectorAll("#navLoginBtn, #drawerLoginBtn").forEach((b) => b.addEventListener("click", () => openAuthPage("login")));
-  document.querySelectorAll("#navRegisterBtn, #drawerRegisterBtn").forEach((b) => b.addEventListener("click", () => openAuthPage("register")));
+
   document.querySelectorAll(".toggle-pwd").forEach((btn) => {
     btn.addEventListener("click", () => {
       const input = btn.previousElementSibling;
@@ -331,6 +330,36 @@ document.addEventListener("DOMContentLoaded", () => {
       icon.className = input.type === "password" ? "fa-regular fa-eye" : "fa-regular fa-eye-slash";
     });
   });
+
+  function bindAuthActionListeners() {
+    document.querySelectorAll("#navLoginBtn, #drawerLoginBtn").forEach((b) => {
+      b.onclick = () => openAuthPage("login");
+    });
+    document.querySelectorAll("#navRegisterBtn, #drawerRegisterBtn").forEach((b) => {
+      b.onclick = () => openAuthPage("register");
+    });
+    document.querySelectorAll('[data-auth-action="orders"]').forEach((b) => {
+      b.onclick = () => {
+        renderMyOrdersMerged();
+        openMergedModal("myOrdersModal");
+      };
+    });
+    document.querySelectorAll('[data-auth-action="admin"]').forEach((b) => {
+      b.onclick = () => {
+        renderAdminMerged();
+        renderAdminPendingUsers();
+        openMergedModal("adminModal");
+      };
+    });
+    document.querySelectorAll('[data-auth-action="logout"]').forEach((b) => {
+      b.onclick = () => {
+        localStorage.removeItem("fawzyy_user_session");
+        currentUser = null;
+        renderNavbarAuth();
+        showThemeToast("Berhasil keluar akun");
+      };
+    });
+  }
 
   function renderNavbarAuth() {
     const authNavActions = document.getElementById("authNavActions");
@@ -345,29 +374,19 @@ document.addEventListener("DOMContentLoaded", () => {
       const pillHtml = `
         <div class="user-profile-pill">
           <span>${escM(currentUser.name)}</span>
-          <button type="button" id="myOrdersBtn" style="background:transparent;border:none;color:var(--accent-red);font-weight:700;cursor:pointer;font-size:11.5px;">Riwayat</button>
-          ${isAdminUser ? `<button type="button" id="adminPanelBtn" style="background:transparent;border:none;color:#22c55e;font-weight:700;cursor:pointer;font-size:11.5px;">Admin</button>` : ""}
-          <button type="button" id="logoutBtn" style="background:transparent;border:none;color:var(--text-muted);cursor:pointer;" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
+          <button type="button" data-auth-action="orders" style="background:transparent;border:none;color:var(--accent-red);font-weight:700;cursor:pointer;font-size:11.5px;">Riwayat</button>
+          ${isAdminUser ? `<button type="button" data-auth-action="admin" style="background:transparent;border:none;color:#22c55e;font-weight:700;cursor:pointer;font-size:11.5px;">Admin</button>` : ""}
+          <button type="button" data-auth-action="logout" style="background:transparent;border:none;color:var(--text-muted);cursor:pointer;" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
         </div>`;
       authNavActions.innerHTML = pillHtml;
       if (drawerAuthActions) drawerAuthActions.innerHTML = pillHtml;
-
-      document.querySelectorAll("#myOrdersBtn").forEach((b) => b.addEventListener("click", () => { renderMyOrdersMerged(); openMergedModal("myOrdersModal"); }));
-      document.querySelectorAll("#adminPanelBtn").forEach((b) => b.addEventListener("click", () => { renderAdminMerged(); renderAdminPendingUsers(); openMergedModal("adminModal"); }));
-      document.querySelectorAll("#logoutBtn").forEach((b) => b.addEventListener("click", () => {
-        localStorage.removeItem("fawzyy_user_session");
-        currentUser = null;
-        renderNavbarAuth();
-        showThemeToast("Berhasil keluar akun");
-      }));
     } else {
       if (reviewNameEl) reviewNameEl.value = "";
       const html = `<button type="button" class="btn-login" id="navLoginBtn">${dict.btn_login}</button><button type="button" class="btn-register" id="navRegisterBtn">${dict.btn_register}</button>`;
       authNavActions.innerHTML = html;
       if (drawerAuthActions) drawerAuthActions.innerHTML = html;
-      document.querySelectorAll("#navLoginBtn, #drawerLoginBtn").forEach((b) => b.addEventListener("click", () => openAuthPage("login")));
-      document.querySelectorAll("#navRegisterBtn, #drawerRegisterBtn").forEach((b) => b.addEventListener("click", () => openAuthPage("register")));
     }
+    bindAuthActionListeners();
   }
 
   document.getElementById("googleLoginBtn")?.addEventListener("click", () => {
@@ -424,6 +443,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const phone = document.getElementById("regPhone").value.trim();
     const password = document.getElementById("regPassword").value;
     const confirmPassword = document.getElementById("regConfirmPassword").value;
+    const termsChecked = Boolean(document.getElementById("regTerms")?.checked);
+
+    if (!termsChecked) return showThemeToast("Centang persetujuan ketentuan layanan dulu.");
     if (password.length < 6) return showThemeToast("Kata sandi minimal 6 karakter.");
     if (password !== confirmPassword) return showThemeToast("Konfirmasi sandi tidak cocok!");
 
@@ -604,7 +626,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // LEADERBOARD MODAL (TERPISAH DARI HALAMAN UTAMA)
+  // LEADERBOARD MODAL
   function renderLeaderboardModal() {
     const box = document.getElementById("leaderboardList");
     if (!box) return;
@@ -978,7 +1000,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // CHECKOUT & QRIS DINAMIS + KONFIRMASI ADMIN
   async function finalizeOrder(targetStatus = "MENUNGGU_KONFIRMASI", proofBase64 = null) {
-    if (qrisOrderSaved || !mergedCheckout || !window.db) return;
+    if (qrisOrderSaved || !mergedCheckout) return;
+    if (!window.db || !window.firebaseCollections) {
+      return showThemeToast("Koneksi database belum siap. Coba muat ulang halaman.");
+    }
     qrisOrderSaved = true;
     stopQrisWatchers();
 
@@ -1001,7 +1026,12 @@ document.addEventListener("DOMContentLoaded", () => {
       qris: qrisMeta,
     };
 
-    await addDoc(collection(window.db, "orders"), orderPayload);
+    try {
+      await addDoc(collection(window.db, "orders"), orderPayload);
+    } catch (err) {
+      qrisOrderSaved = false;
+      return showThemeToast(`Gagal menyimpan pesanan: ${err?.message || "error"}`);
+    }
 
     const itemsSummary = (orderPayload.items || []).map((i) => `${i.name} x${i.qty}`).join(", ");
     notifyTelegram(
@@ -1147,7 +1177,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("paymentMethodSelect")?.addEventListener("change", (e) => renderPaymentInfoMerged(e.target.value));
 
   document.getElementById("submitProofBtn")?.addEventListener("click", async () => {
-    if (!mergedCheckout || !window.db) return;
+    if (!mergedCheckout) return;
     const file = document.getElementById("paymentProofInput")?.files?.[0] || null;
     const proofBase64 = file ? await fileToBase64(file) : null;
     await finalizeOrder("MENUNGGU_KONFIRMASI", proofBase64);
@@ -1238,7 +1268,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("adminFilter")?.addEventListener("change", renderAdminMerged);
 
   document.getElementById("adminOrderList")?.addEventListener("click", async (e) => {
-    if (!window.db) return;
+    if (!window.db || !window.firebaseCollections) return;
     const { doc, updateDoc, deleteDoc } = window.firebaseCollections;
 
     const delBtn = e.target.closest("[data-adm-del]");
@@ -1343,8 +1373,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // FIRESTORE REAL-TIME
+  let firestoreListenersAttached = false;
   function initFirestoreListeners() {
-    if (!window.db || !window.firebaseCollections) return;
+    if (firestoreListenersAttached || !window.db || !window.firebaseCollections) return;
+    firestoreListenersAttached = true;
     const { collection, onSnapshot } = window.firebaseCollections;
     onSnapshot(collection(window.db, "orders"), (snap) => {
       mergedOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -1376,6 +1408,3 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAdminPendingUsers();
   renderStatsAndTx();
 });
-```[cite: 24]
-
-Beress semua 3 file (`index.html`, `style.css`, `script.js`). Ada yang mau di-tweak lagi?
