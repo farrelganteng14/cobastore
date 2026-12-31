@@ -13,6 +13,14 @@
     ovo: "082120455523 (a.n Fawzy Store)",
   };
 
+  const ORDER_STATUSES = [
+    "MENUNGGU_KONFIRMASI",
+    "PENDING",
+    "DIPROSES",
+    "SIAP DIAMBIL",
+    "SELESAI",
+  ];
+
   const STORAGE_KEYS = {
     THEME: "fawzyy_theme_v1",
     LANG: "fawzyy_lang_v1",
@@ -199,6 +207,12 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function maskName(name) {
+    const clean = String(name || "").trim();
+    if (clean.length <= 3) return `${clean.slice(0, 1)}***`;
+    return `${clean.slice(0, 2)}****${clean.slice(-2)}`;
   }
 
   function showToast(msg) {
@@ -453,6 +467,7 @@
   function openMergedModal(modalId, onOpen) {
     const backdrop = document.getElementById("mergedModalBackdrop");
     if (!backdrop) return;
+    backdrop.classList.toggle("fullscreen-mode", modalId === "leaderboardModal");
     backdrop.style.display = "flex";
     document.body.style.overflow = "hidden";
     backdrop.querySelectorAll(".merged-modal-card").forEach((c) => {
@@ -464,6 +479,7 @@
   function closeMergedModal() {
     const backdrop = document.getElementById("mergedModalBackdrop");
     if (!backdrop) return;
+    backdrop.classList.remove("fullscreen-mode");
     backdrop.style.display = "none";
     document.body.style.overflow = "";
   }
@@ -528,7 +544,7 @@
       : `<div class="merged-order-item" style="font-size:12px;color:var(--text-muted)">Belum ada riwayat koin.</div>`;
   }
 
-  /* LEADERBOARD (PODIUM + FILTER PERIODE) */
+  /* LEADERBOARD FULLSCREEN ALA REFERENSI */
   function getPeriodStartMs(period) {
     const now = new Date();
     if (period === "today") return Date.now() - 86400000;
@@ -557,58 +573,130 @@
       const key = (o.email || o.roblox || "guest").toLowerCase();
       const meta = metaMap[key] || {};
       const showPub = meta.publicName !== false;
-      const label = showPub ? o.userName || o.roblox || (o.email ? o.email.split("@")[0] : "Pembeli") : "Pembeli Anonim";
-      const cur = map.get(key) || { name: label, total: 0, count: 0, photo: meta.photo || "logo.jpg" };
+      const rawLabel = o.userName || o.roblox || (o.email ? o.email.split("@")[0] : "Pembeli");
+      const label = showPub ? maskName(rawLabel) : "Pembeli Anonim";
+      const cur = map.get(key) || {
+        key,
+        name: label,
+        total: 0,
+        count: 0,
+        photo: meta.photo || "logo.jpg",
+      };
       cur.total += Number(o.total) || 0;
       cur.count += 1;
       map.set(key, cur);
     });
 
-    const rows = Array.from(map.values()).sort((a, b) => b.total - a.total).slice(0, 15);
+    const rows = Array.from(map.values()).sort((a, b) => b.total - a.total);
     if (!rows.length) {
       box.innerHTML = `<div class="merged-order-item" style="text-align:center">Belum ada transaksi selesai pada periode ini.</div>`;
       return;
     }
 
     const top3 = rows.slice(0, 3);
-    const rest = rows.slice(3);
+    const rest = rows.slice(3, 25);
+
+    const myKey = state.session?.email ? state.session.email.toLowerCase() : "";
+    const myIdx = myKey ? rows.findIndex((r) => r.key === myKey) : -1;
+    const myEntry = myIdx >= 0 ? rows[myIdx] : null;
+
+    const podiumOrder = [1, 0, 2]; // #2 kiri, #1 tengah, #3 kanan
     const podiumHtml = `
-      <div class="lb-podium-grid">
-        ${[1, 0, 2]
-          .map((idx) => {
-            const p = top3[idx];
-            if (!p) return "";
-            const rankNum = idx + 1;
-            return `
-              <div class="lb-podium-card rank-${rankNum}">
-                <img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}" class="lb-podium-avatar" onerror="this.src='logo.jpg'" />
-                <strong>${escapeHtml(p.name)}</strong>
-                <span style="font-size:12px;color:var(--text-muted)">${formatRp(p.total)} • ${p.count} order</span>
-                <div class="lb-podium-pedestal">#${rankNum}</div>
-              </div>
-            `;
-          })
-          .join("")}
+      <div class="lb-podium-stage">
+        <div class="lb-podium-grid">
+          ${podiumOrder
+            .map((idx) => {
+              const p = top3[idx];
+              if (!p) return "";
+              const rankNum = idx + 1;
+              const rankInfo = getRankInfo(p.total);
+              return `
+                <div class="lb-podium-card rank-${rankNum}">
+                  ${rankNum === 1 ? `<div class="lb-crown-top"><i class="fa-solid fa-crown"></i></div>` : ""}
+                  <img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}" class="lb-podium-avatar" onerror="this.src='logo.jpg'" />
+                  <strong>${escapeHtml(p.name)}</strong>
+                  <span class="lb-rank-chip">${rankInfo.current.name}</span>
+                  <div class="lb-podium-amount">${formatRp(p.total)}</div>
+                  <span style="font-size:11.5px;color:var(--text-muted)">${p.count} pesanan</span>
+                  <div class="lb-podium-pedestal">${rankNum}</div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+
+      <div class="lb-my-rank-box">
+        <div class="lb-my-rank-label">Peringkat kamu</div>
+        <div class="lb-my-rank-card">
+          <div style="display:flex;align-items:center;gap:12px">
+            <strong style="font-size:16px;width:24px;text-align:center">${myIdx >= 0 ? `#${myIdx + 1}` : "-"}</strong>
+            <span class="account-avatar-dot" style="width:36px;height:36px;font-size:14px">${escapeHtml((state.session?.name || "F").charAt(0).toUpperCase())}</span>
+            <div>
+              <strong>${escapeHtml(state.session?.name || "Fawzy Store")}</strong>
+              <div style="font-size:12px;color:var(--text-muted)">${myEntry ? `${myEntry.count} pesanan` : "0 pesanan"}</div>
+            </div>
+          </div>
+          <strong style="font-size:16px">${formatRp(myEntry ? myEntry.total : 0)}</strong>
+        </div>
+      </div>
+
+      <div class="lb-cta-bar">
+        <div>
+          <strong>Mau masuk leaderboard?</strong>
+          <div style="font-size:12.5px;color:var(--text-muted)">Belanja sekarang, nama kamu bisa muncul di sini</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="cta-btn-primary" id="lbGoRobuxBtn"><i class="fa-solid fa-coins"></i> Top Up Robux</button>
+          <button type="button" class="cta-btn-secondary" id="lbGoGiftBtn"><i class="fa-solid fa-gift"></i> Gift In Game</button>
+        </div>
       </div>
     `;
 
-    const restHtml = rest
-      .map(
-        (r, i) => `
-          <div class="lb-row">
-            <span class="lb-rank">#${i + 4}</span>
-            <img src="${escapeHtml(r.photo)}" alt="${escapeHtml(r.name)}" class="lb-avatar" onerror="this.src='logo.jpg'" />
-            <div class="lb-info">
-              <div class="lb-name">${escapeHtml(r.name)}</div>
-              <div class="lb-meta">${r.count} pesanan selesai</div>
-            </div>
-            <div class="lb-score">${formatRp(r.total)}</div>
-          </div>
-        `
-      )
-      .join("");
+    const rightHtml = `
+      <div>
+        <div class="lb-right-head">
+          <strong>Peringkat lainnya</strong>
+          <span style="font-size:12px;color:var(--text-muted)">Top ${Math.min(25, rows.length)} dari ${rows.length} pembeli</span>
+        </div>
+        ${
+          rest.length
+            ? rest
+                .map(
+                  (r, i) => `
+                    <div class="lb-row">
+                      <span class="lb-rank">${i + 4}</span>
+                      <img src="${escapeHtml(r.photo)}" alt="${escapeHtml(r.name)}" class="lb-avatar" onerror="this.src='logo.jpg'" />
+                      <div class="lb-info">
+                        <div class="lb-name">${escapeHtml(r.name)}</div>
+                        <div class="lb-meta">${r.count} pesanan</div>
+                      </div>
+                      <div class="lb-score">${formatRp(r.total)}</div>
+                    </div>
+                  `
+                )
+                .join("")
+            : `<div class="merged-order-item" style="font-size:12.5px;color:var(--text-muted)">Belum ada peringkat di bawah Top 3.</div>`
+        }
+      </div>
+    `;
 
-    box.innerHTML = podiumHtml + restHtml;
+    box.innerHTML = `<div class="lb-full-grid"><div>${podiumHtml}</div>${rightHtml}</div>`;
+
+    document.getElementById("lbGoRobuxBtn")?.addEventListener("click", () => {
+      closeMergedModal();
+      state.activeCategory = "robux";
+      state.activeGameId = null;
+      renderCatalog();
+      document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
+    });
+    document.getElementById("lbGoGiftBtn")?.addEventListener("click", () => {
+      closeMergedModal();
+      state.activeCategory = "gift";
+      state.activeGameId = null;
+      renderCatalog();
+      document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
+    });
   }
 
   /* STATS & LIVE FEED */
@@ -968,47 +1056,67 @@
       .join("");
   }
 
-  /* ADMIN PANEL */
+  /* ADMIN PANEL + STATUS BREAKDOWN */
   function renderAdminPanel() {
     if (!isAdmin()) return;
     const summary = document.getElementById("adminSummary");
+    const breakdown = document.getElementById("adminStatusBreakdown");
+    const filterSelect = document.getElementById("adminFilter");
+    const activeFilter = filterSelect?.value || "ALL";
+
     const totalRev = state.orders
       .filter((o) => String(o.status || "").toUpperCase() === "SELESAI")
       .reduce((s, o) => s + (Number(o.total) || 0), 0);
+
     summary.innerHTML = `
       <div class="merged-order-item"><div style="font-size:11px;color:var(--text-muted)">Total Order</div><strong>${state.orders.length}</strong></div>
       <div class="merged-order-item"><div style="font-size:11px;color:var(--text-muted)">Omzet Selesai</div><strong>${formatRp(totalRev)}</strong></div>
     `;
 
+    if (breakdown) {
+      const counts = Object.fromEntries(ORDER_STATUSES.map((st) => [st, 0]));
+      state.orders.forEach((o) => {
+        const st = String(o.status || "").toUpperCase();
+        if (st in counts) counts[st] += 1;
+      });
+      breakdown.innerHTML = ORDER_STATUSES.map(
+        (st) => `
+          <button type="button" class="admin-status-card ${activeFilter === st ? "active" : ""}" data-admin-status="${st}">
+            <span>${st.replace("_", " ")}</span>
+            <strong>${counts[st]}</strong>
+          </button>
+        `
+      ).join("");
+    }
+
     const q = (document.getElementById("adminSearchInput")?.value || "").trim().toLowerCase();
-    const filterStatus = document.getElementById("adminFilter")?.value || "ALL";
     const list = state.orders.filter((o) => {
-      if (filterStatus !== "ALL" && String(o.status || "").toUpperCase() !== filterStatus) return false;
+      if (activeFilter !== "ALL" && String(o.status || "").toUpperCase() !== activeFilter) return false;
       if (!q) return true;
       return `${o.orderNo} ${o.email} ${o.roblox}`.toLowerCase().includes(q);
     });
 
-    document.getElementById("adminOrderList").innerHTML = list
-      .map(
-        (o) => `
-          <div class="merged-order-item" data-order-id="${escapeHtml(o.id || o.orderNo)}">
-            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <strong>${escapeHtml(o.orderNo)}</strong>
-              <span style="color:var(--accent-red);font-weight:700">${escapeHtml(o.status)}</span>
-            </div>
-            <div style="font-size:12px;color:var(--text-muted)">${escapeHtml(o.roblox || "-")} • ${formatRp(o.total)}</div>
-            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-              <select class="lang-toggle admin-status-select">
-                ${["MENUNGGU_KONFIRMASI", "PENDING", "DIPROSES", "SIAP DIAMBIL", "SELESAI"]
-                  .map((st) => `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`)
-                  .join("")}
-              </select>
-              <button type="button" class="admin-delete-btn">Hapus</button>
-            </div>
-          </div>
-        `
-      )
-      .join("");
+    document.getElementById("adminOrderList").innerHTML = list.length
+      ? list
+          .map(
+            (o) => `
+              <div class="merged-order-item" data-order-id="${escapeHtml(o.id || o.orderNo)}">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                  <strong>${escapeHtml(o.orderNo)}</strong>
+                  <span style="color:var(--accent-red);font-weight:700">${escapeHtml(o.status)}</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted)">${escapeHtml(o.roblox || "-")} • ${formatRp(o.total)}</div>
+                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                  <select class="lang-toggle admin-status-select">
+                    ${ORDER_STATUSES.map((st) => `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
+                  </select>
+                  <button type="button" class="admin-delete-btn">Hapus</button>
+                </div>
+              </div>
+            `
+          )
+          .join("")
+      : `<div class="merged-order-item" style="text-align:center;color:var(--text-muted)">Tidak ada pesanan pada status ini.</div>`;
   }
 
   /* FIREBASE SYNC */
@@ -1035,7 +1143,6 @@
     document.getElementById("themeToggle")?.addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark", true));
     document.getElementById("langToggle")?.addEventListener("click", () => applyLang(state.lang === "id" ? "en" : "id"));
 
-    // Dropdown Lainnya
     const moreWrap = document.getElementById("moreDropdownWrap");
     document.getElementById("moreDropdownBtn")?.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1046,12 +1153,10 @@
       if (!e.target.closest("#accountMenuWrap")) document.getElementById("accountDropdownPanel")?.classList.remove("open");
     });
 
-    // Mobile drawer
     document.getElementById("mobileMenuBtn")?.addEventListener("click", () => {
       document.getElementById("mobileDrawer")?.classList.toggle("open");
     });
 
-    // Auth
     document.getElementById("navLoginBtn")?.addEventListener("click", () => openAuth("login"));
     document.getElementById("navRegisterBtn")?.addEventListener("click", () => openAuth("register"));
     document.getElementById("authCloseBtn")?.addEventListener("click", closeAuth);
@@ -1077,7 +1182,6 @@
       showToast("Akun terdaftar & masuk!");
     });
 
-    // Modals open
     document.getElementById("openLeaderboardBtn")?.addEventListener("click", () => {
       moreWrap?.classList.remove("open");
       openMergedModal("leaderboardModal", renderLeaderboardModal);
@@ -1104,7 +1208,6 @@
     });
     document.getElementById("openCheckOrderBtn")?.addEventListener("click", () => openMergedModal("checkOrderModal"));
 
-    // Leaderboard period filter
     document.getElementById("lbPeriodTabs")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-lb-period]");
       if (!btn) return;
@@ -1121,7 +1224,6 @@
       renderLeaderboardModal();
     });
 
-    // Account modal tabs & save
     document.getElementById("accountTabs")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-acc-tab]");
       if (btn) switchAccountTab(btn.getAttribute("data-acc-tab"));
@@ -1143,12 +1245,10 @@
       logout();
     });
 
-    // Close modals
     document.getElementById("mergedModalBackdrop")?.addEventListener("click", (e) => {
       if (e.target.id === "mergedModalBackdrop" || e.target.closest("[data-close-merged]")) closeMergedModal();
     });
 
-    // Catalog & items
     document.getElementById("categoryTabs")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-category]");
       if (!btn) return;
@@ -1180,7 +1280,6 @@
       if (btn) addItemToCart(btn.getAttribute("data-add-item"));
     });
 
-    // Cart qty
     document.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-qty]");
       if (!btn) return;
@@ -1232,7 +1331,6 @@
       showToast(`Konfirmasi ${ord.orderNo} terkirim!`);
     });
 
-    // Search invoice
     document.getElementById("searchInvoiceBtn")?.addEventListener("click", () => {
       const q = (document.getElementById("searchInvoiceInput")?.value || "").trim().toUpperCase();
       const found = state.orders.find((o) => String(o.orderNo || "").toUpperCase() === q);
@@ -1244,7 +1342,6 @@
       res.innerHTML = `<div class="merged-order-item"><strong>${escapeHtml(found.orderNo)}</strong> • <span style="color:var(--accent-red)">${escapeHtml(found.status)}</span><div style="font-size:12px;color:var(--text-muted)">Roblox: ${escapeHtml(found.roblox)} • ${formatRp(found.total)}</div></div>`;
     });
 
-    // Reviews
     document.getElementById("submitReviewBtn")?.addEventListener("click", async () => {
       const text = (document.getElementById("reviewText")?.value || "").trim();
       if (!text) return showToast("Tulis ulasan dulu.");
@@ -1264,7 +1361,6 @@
       showToast("Review terkirim!");
     });
 
-    // Global search + Ctrl K
     const syncSearch = (val) => {
       state.searchQuery = val;
       const a = document.getElementById("searchInput");
@@ -1286,12 +1382,10 @@
       }
     });
 
-    // FAQ accordion
     document.querySelectorAll(".faq-trigger").forEach((btn) => {
       btn.addEventListener("click", () => btn.closest(".faq-card")?.classList.toggle("open"));
     });
 
-    // Hero slider
     const slides = Array.from(document.querySelectorAll(".slide"));
     const dots = Array.from(document.querySelectorAll(".dot"));
     let slideIdx = 0;
@@ -1306,9 +1400,16 @@
     dots.forEach((d, i) => d.addEventListener("click", () => goSlide(i)));
     setInterval(() => goSlide(slideIdx + 1), 6000);
 
-    // Admin actions
     document.getElementById("adminSearchInput")?.addEventListener("input", renderAdminPanel);
     document.getElementById("adminFilter")?.addEventListener("change", renderAdminPanel);
+    document.getElementById("adminStatusBreakdown")?.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-admin-status]");
+      if (!card) return;
+      const st = card.getAttribute("data-admin-status");
+      const filterEl = document.getElementById("adminFilter");
+      if (filterEl) filterEl.value = filterEl.value === st ? "ALL" : st;
+      renderAdminPanel();
+    });
     document.getElementById("adminOrderList")?.addEventListener("change", async (e) => {
       const sel = e.target.closest(".admin-status-select");
       if (!sel) return;
@@ -1343,7 +1444,6 @@
       renderStatsAndFeed();
     });
 
-    // Social login placeholders
     document.getElementById("googleLoginBtn")?.addEventListener("click", () => {
       if (window.google?.accounts?.id && GOOGLE_CLIENT_ID) {
         window.google.accounts.id.initialize({
