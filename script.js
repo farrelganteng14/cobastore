@@ -519,7 +519,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!sliderPaused && document.visibilityState === "visible") showSlide(slideIdx + 1);
   }, 6500);
 
-  // STATS & TRANSAKSI SUKSES TERBARU
+  // STATS, TRANSAKSI SUKSES & LEADERBOARD
   function getCompletedOrders() {
     return mergedOrders.filter((o) => String(o.status || "").toUpperCase() === "SELESAI");
   }
@@ -546,6 +546,73 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
     return total;
+  }
+
+  function renderLeaderboard() {
+    const podiumEl = document.getElementById("leaderboardPodium");
+    const listEl = document.getElementById("leaderboardList");
+    if (!podiumEl || !listEl) return;
+
+    const doneOrders = getCompletedOrders();
+    const map = new Map();
+
+    for (const o of doneOrders) {
+      const rawUser = String(o.roblox || o.buyer || "Guest").trim();
+      const key = rawUser.toLowerCase();
+      const prev = map.get(key) || {
+        username: rawUser,
+        avatar: o.robloxAvatar || DEFAULT_FACE_AVATAR,
+        totalSpent: 0,
+        orderCount: 0,
+      };
+      prev.totalSpent += Number(o.total) || 0;
+      prev.orderCount += 1;
+      if (o.robloxAvatar && prev.avatar === DEFAULT_FACE_AVATAR) {
+        prev.avatar = o.robloxAvatar;
+      }
+      map.set(key, prev);
+    }
+
+    const ranked = [...map.values()].sort((a, b) => b.totalSpent - a.totalSpent);
+
+    if (!ranked.length) {
+      podiumEl.innerHTML = "";
+      listEl.innerHTML = `<div class="tx-empty-state"><i class="fa-solid fa-trophy"></i><span>Belum ada data Top Spender. Pesanan berstatus SELESAI akan otomatis masuk peringkat.</span></div>`;
+      return;
+    }
+
+    const top3 = ranked.slice(0, 3);
+    const rest = ranked.slice(3, 10);
+
+    podiumEl.innerHTML = top3
+      .map((u, idx) => {
+        const rank = idx + 1;
+        const label = rank === 1 ? "👑 #1 SULTAN" : rank === 2 ? "🥈 #2" : "🥉 #3";
+        return `
+          <div class="lb-podium-card rank-${rank}">
+            <span class="lb-rank-badge">${label}</span>
+            <img src="${escM(u.avatar)}" alt="${escM(u.username)}" class="lb-avatar" onerror="this.onerror=null;this.src='${DEFAULT_FACE_AVATAR}';" />
+            <div class="lb-name">@${escM(u.username)}</div>
+            <div class="lb-total">${rp(u.totalSpent)}</div>
+            <div class="lb-orders">${u.orderCount} pesanan selesai</div>
+          </div>`;
+      })
+      .join("");
+
+    listEl.innerHTML = rest
+      .map(
+        (u, idx) => `
+          <div class="lb-row">
+            <div class="lb-row-rank">#${idx + 4}</div>
+            <img src="${escM(u.avatar)}" alt="${escM(u.username)}" class="lb-row-avatar" onerror="this.onerror=null;this.src='${DEFAULT_FACE_AVATAR}';" />
+            <div class="lb-row-info">
+              <div class="lb-row-name">@${escM(u.username)}</div>
+              <div class="lb-row-meta">${u.orderCount} pesanan selesai</div>
+            </div>
+            <div class="lb-row-total">${rp(u.totalSpent)}</div>
+          </div>`,
+      )
+      .join("");
   }
 
   function renderStatsAndTx() {
@@ -591,6 +658,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }).join("");
       }
     }
+
+    renderLeaderboard();
   }
 
   // KATALOG GAME
