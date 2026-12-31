@@ -185,9 +185,9 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   ];
 
-  const STATUSES_MERGED = ["PENDING", "DIPROSES", "SIAP DIAMBIL", "SELESAI"];
+  const STATUSES_MERGED = ["MENUNGGU_BAYAR", "PENDING", "DIPROSES", "SIAP DIAMBIL", "SELESAI"];
   const PAYMENT_INFO_MERGED = {
-    qris: "Scan QRIS Dinamis (deteksi lunas otomatis, tanpa kirim bukti).",
+    qris: "Scan QRIS Dinamis (deteksi lunas otomatis, atau klik cek status jika sudah transfer).",
     dana: "DANA: 082120455523 a.n. Farrel A.F",
     gopay: "GoPay: 082120455523 a.n. Farrel A.F",
     shopeepay: "ShopeePay: 082120455523 a.n. Farrel A.F",
@@ -279,6 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let currentUser = checkUserSession();
   let pendingUsersMerged = getPendingUsers();
+  let firestorePendingReady = false;
 
   // AUTH PAGE
   const authFullscreenPage = document.getElementById("authFullscreenPage");
@@ -417,11 +418,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const { collection, addDoc } = window.firebaseCollections;
         const ref = await addDoc(collection(window.db, "pending_users"), newPending);
         newPending.docId = ref.id;
-      } catch (_) {}
+      } catch (err) {
+        console.error("Gagal simpan pending_users:", err);
+      }
     }
-    pendingUsersMerged.unshift(newPending);
-    savePendingUsers(pendingUsersMerged);
-    renderAdminPendingUsers();
+    if (!firestorePendingReady) {
+      pendingUsersMerged.unshift(newPending);
+      savePendingUsers(pendingUsersMerged);
+      renderAdminPendingUsers();
+    }
     e.target.reset();
     switchAuthTab("login");
     showThemeToast("Pendaftaran terkirim! Menunggu verifikasi admin.");
@@ -588,7 +593,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // KATALOG GAME -> KLIK GAME -> ITEM DI DALAMNYA
+  // KATALOG GAME
   function getGameMinPrice(game) {
     const prices = (game.items || []).map((i) => Number(i.price) || 0);
     return prices.length ? Math.min(...prices) : 0;
@@ -1016,7 +1021,53 @@ document.addEventListener("DOMContentLoaded", () => {
     const proofWrap = proofInput?.closest(".auth-input-group");
     const submitBtn = document.getElementById("submitProofBtn");
     if (proofWrap) proofWrap.style.display = isQrisAuto ? "none" : "";
-    if (submitBtn) submitBtn.style.display = isQrisAuto ? "none" : "";
+    if (submitBtn) {
+      submitBtn.style.display = "";
+      submitBtn.textContent = isQrisAuto ? "Cek Status / Saya Sudah Bayar" : "Saya Sudah Bayar";
+    }
+  }
+
+  async function saveInitialOrderIfNeeded(initialStatus = "MENUNGGU_BAYAR") {
+    if (!mergedCheckout || !window.db || !window.firebaseCollections) return null;
+    const { collection, addDoc, doc, updateDoc } = window.firebaseCollections;
+    const payload = {
+      orderNo: mergedCheckout.orderNo,
+      buyer: mergedCheckout.buyer,
+      email: mergedCheckout.email,
+      roblox: mergedCheckout.roblox,
+      robloxId: mergedCheckout.robloxId,
+      robloxAvatar: mergedCheckout.robloxAvatar,
+      items: mergedCheckout.items,
+      total: mergedCheckout.total,
+      createdAt: mergedCheckout.createdAt,
+      adminNote: mergedCheckout.adminNote || "",
+      status: initialStatus,
+      paymentMethod: document.getElementById("paymentMethodSelect")?.value || "qris",
+      qris: dynamicQrisData?.payment_id
+        ? {
+            payment_id: dynamicQrisData.payment_id,
+            total_amount: dynamicQrisData.total_amount ?? mergedCheckout.total,
+            unique_code: dynamicQrisData.unique_code ?? 0,
+          }
+        : null,
+    };
+
+    try {
+      if (!mergedCheckout.firestoreId) {
+        const ref = await addDoc(collection(window.db, "orders"), payload);
+        mergedCheckout.firestoreId = ref.id;
+        return ref.id;
+      }
+      await updateDoc(doc(window.db, "orders", mergedCheckout.firestoreId), {
+        status: initialStatus,
+        paymentMethod: payload.paymentMethod,
+        qris: payload.qris,
+      });
+      return mergedCheckout.firestoreId;
+    } catch (err) {
+      console.error("Gagal simpan draft order:", err);
+      return null;
+    }
   }
 
   async function finalizeOrder(paidStatus = "PENDING") {
@@ -1024,7 +1075,7 @@ document.addEventListener("DOMContentLoaded", () => {
     qrisOrderSaved = true;
     stopQrisWatchers();
 
-    const { collection, addDoc } = window.firebaseCollections;
+    const { collection, addDoc, doc, updateDoc } = window.firebaseCollections;
     const qrisMeta = dynamicQrisData?.payment_id
       ? {
           payment_id: dynamicQrisData.payment_id,
@@ -1033,12 +1084,38 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       : null;
 
-    await addDoc(collection(window.db, "orders"), {
-      ...mergedCheckout,
-      status: paidStatus,
-      paymentMethod: document.getElementById("paymentMethodSelect")?.value || "qris",
-      qris: qrisMeta,
-    });
+    const paymentMethod = document.getElementById("paymentMethodSelect")?.value || "qris";
+
+    try {
+      if (mergedCheckout.firestoreId) {
+        await updateDoc(doc(window.db, "orders", mergedCheckout.firestoreId), {
+          status: paidStatus,
+          paymentMethod,
+          qris: qrisMeta,
+        });
+      } else {
+        await addDoc(collection(window.db, "orders"), {
+          orderNo: mergedCheckout.orderNo,
+          buyer: mergedCheckout.buyer,
+          email: mergedCheckout.email,
+          roblox: mergedCheckout.roblox,
+          robloxId: mergedCheckout.robloxId,
+          robloxAvatar: mergedCheckout.robloxAvatar,
+          items: mergedCheckout.items,
+          total: mergedCheckout.total,
+          createdAt: mergedCheckout.createdAt,
+          adminNote: mergedCheckout.adminNote || "",
+          status: paidStatus,
+          paymentMethod,
+          qris: qrisMeta,
+        });
+      }
+    } catch (err) {
+      qrisOrderSaved = false;
+      console.error("Gagal update/simpan order:", err);
+      showThemeToast("Gagal menyimpan pesanan. Cek izin Firestore.");
+      return;
+    }
 
     mergedCart = [];
     mergedCheckout = null;
@@ -1051,7 +1128,7 @@ document.addEventListener("DOMContentLoaded", () => {
     showThemeToast(
       paidStatus === "DIPROSES"
         ? "Pembayaran QRIS terdeteksi LUNAS otomatis!"
-        : "Pesanan masuk antrean!",
+        : "Pesanan masuk antrean konfirmasi admin!",
     );
   }
 
@@ -1061,14 +1138,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const expiresAtMs = data?.expires_at
       ? Date.parse(data.expires_at)
-      : Date.now() + 30 * 60 * 1000;
+      : Date.now() + 15 * 60 * 1000;
 
     const updateCountdown = () => {
       const cdEl = document.getElementById("qrisCountdownText");
       if (!cdEl) return;
       const sisa = expiresAtMs - Date.now();
       if (sisa <= 0) {
-        cdEl.textContent = "Waktu QRIS habis (30 menit). Silakan buat ulang.";
+        cdEl.textContent = "Waktu QRIS habis. Silakan buat ulang.";
         stopQrisWatchers();
         return;
       }
@@ -1152,7 +1229,7 @@ document.addEventListener("DOMContentLoaded", () => {
       box.innerHTML = `
         <div style="text-align:center">
           <div style="font-size:12.5px;margin-bottom:6px">Scan QRIS Dinamis • ID: <code>${escM(data.payment_id || "-")}</code></div>
-          <div id="qrisCountdownText" style="font-size:12.5px;font-weight:700;color:#4ade80;margin-bottom:8px">Sisa waktu bayar: 30:00</div>
+          <div id="qrisCountdownText" style="font-size:12.5px;font-weight:700;color:#4ade80;margin-bottom:8px">Sisa waktu bayar: 15:00</div>
           <div id="dynamicQrCanvas" style="display:flex;justify-content:center;padding:8px;background:#fff;border-radius:12px;width:max-content;margin:0 auto"></div>
           <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">Transfer nominal pas: <strong>${rp(payTotal)}</strong> • Otomatis terdeteksi lunas</div>
         </div>`;
@@ -1164,6 +1241,7 @@ document.addEventListener("DOMContentLoaded", () => {
         new QRCode(qrEl, { text: data.qr_string, width: 210, height: 210 });
       }
 
+      await saveInitialOrderIfNeeded("MENUNGGU_BAYAR");
       startQrisWatchers(data);
     } catch (err) {
       dynamicQrisData = null;
@@ -1172,6 +1250,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div style="color:#f87171;font-size:12px;margin-bottom:6px">QRIS otomatis gagal (${escM(err.message)}), pakai QRIS cadangan:</div>
         <div>Scan QRIS (qriss2.jpg) dengan All E-Wallet / Bank.</div>
         <img src="${escM(assetUrl("qriss2.jpg"))}" alt="QRIS" class="merged-qris-img" onerror="this.onerror=null;this.src='${escM(assetUrl("qriss.jpg"))}';" />`;
+      await saveInitialOrderIfNeeded("MENUNGGU_BAYAR");
     }
   }
 
@@ -1187,6 +1266,7 @@ document.addEventListener("DOMContentLoaded", () => {
     qrisOrderSaved = false;
     mergedCheckout = {
       orderNo,
+      firestoreId: null,
       buyer: currentUser.name,
       email: currentUser.email,
       roblox: acc.username,
@@ -1195,7 +1275,7 @@ document.addEventListener("DOMContentLoaded", () => {
       items: mergedCart.map(({ name, qty, price, image, rbxAmount, gameName }) => ({ name, qty, price, image, rbxAmount: rbxAmount || 0, gameName })),
       total: mergedCart.reduce((s, i) => s + i.price * i.qty, 0),
       createdAt: Date.now(),
-      status: "PENDING",
+      status: "MENUNGGU_BAYAR",
       adminNote: "",
     };
     document.getElementById("modalOrderNo").textContent = orderNo;
@@ -1209,7 +1289,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("submitProofBtn")?.addEventListener("click", async () => {
     if (!mergedCheckout || !window.db) return;
 
-    let finalStatus = mergedCheckout.status || "PENDING";
+    let finalStatus = "PENDING";
     if (dynamicQrisData?.payment_id) {
       try {
         const stRes = await fetch(`/api/qris-status?payment_id=${encodeURIComponent(dynamicQrisData.payment_id)}`);
@@ -1243,9 +1323,29 @@ document.addEventListener("DOMContentLoaded", () => {
   // PANEL ADMIN
   function renderAdminMerged() {
     const box = document.getElementById("adminOrderList");
+    const summaryEl = document.getElementById("adminSummary");
     if (!box) return;
-    box.innerHTML = mergedOrders.length
-      ? mergedOrders.map((o) => {
+
+    const countBy = (st) => mergedOrders.filter((o) => String(o.status || "").toUpperCase() === st).length;
+    if (summaryEl) {
+      summaryEl.innerHTML = `
+        <div class="merged-order-item" style="margin:0;padding:8px 10px"><small style="color:var(--text-muted)">Total</small><div style="font-weight:800;font-size:16px">${mergedOrders.length}</div></div>
+        <div class="merged-order-item" style="margin:0;padding:8px 10px"><small style="color:var(--text-muted)">Menunggu Bayar</small><div style="font-weight:800;font-size:16px;color:#f59e0b">${countBy("MENUNGGU_BAYAR") + countBy("PENDING")}</div></div>
+        <div class="merged-order-item" style="margin:0;padding:8px 10px"><small style="color:var(--text-muted)">Diproses</small><div style="font-weight:800;font-size:16px;color:#38bdf8">${countBy("DIPROSES")}</div></div>
+        <div class="merged-order-item" style="margin:0;padding:8px 10px"><small style="color:var(--text-muted)">Selesai</small><div style="font-weight:800;font-size:16px;color:#4ade80">${countBy("SELESAI")}</div></div>`;
+    }
+
+    const q = (document.getElementById("adminSearchInput")?.value || "").trim().toLowerCase();
+    const filterStatus = (document.getElementById("adminFilter")?.value || "ALL").toUpperCase();
+
+    const filtered = mergedOrders.filter((o) => {
+      const matchSt = filterStatus === "ALL" || String(o.status || "").toUpperCase() === filterStatus;
+      const hay = `${o.orderNo || ""} ${o.buyer || ""} ${o.email || ""} ${o.roblox || ""}`.toLowerCase();
+      return matchSt && (!q || hay.includes(q));
+    });
+
+    box.innerHTML = filtered.length
+      ? filtered.map((o) => {
           const itemsList = Array.isArray(o.items) && o.items.length
             ? o.items.map((i) => {
                 const name = typeof i === "string" ? i : i?.name || "Item";
@@ -1257,13 +1357,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
           const payMethod = escM((o.paymentMethod || "-").toUpperCase());
           const qrisId = o.qris?.payment_id ? ` • QRIS: <code>${escM(o.qris.payment_id)}</code>` : "";
+          const stUpper = String(o.status || "").toUpperCase();
+          const needsConfirm = stUpper === "MENUNGGU_BAYAR" || stUpper === "PENDING";
 
           return `
             <div class="merged-order-item">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
                 <strong>${escM(o.orderNo)}</strong>
                 <div style="display:flex;align-items:center;gap:8px">
-                  <span>${escM(o.status)}</span>
+                  <span style="font-weight:700;color:${needsConfirm ? "#f59e0b" : stUpper === "SELESAI" ? "#4ade80" : "#38bdf8"}">${escM(o.status)}</span>
                   <button type="button" class="admin-delete-btn" data-adm-del="${escM(o.id)}"><i class="fa-solid fa-trash"></i> Hapus</button>
                 </div>
               </div>
@@ -1271,12 +1373,16 @@ document.addEventListener("DOMContentLoaded", () => {
               <ul style="margin:6px 0 8px 18px;font-size:12.5px;line-height:1.45">${itemsList}</ul>
               <input type="text" class="admin-note-input" id="admNote-${escM(o.id)}" value="${escM(o.adminNote || "")}" placeholder="Tulis catatan admin untuk buyer (misal: sudah di-gift / cek invite)..." />
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                ${needsConfirm ? `<button type="button" class="lang-toggle active" data-adm-id="${escM(o.id)}" data-adm-st="DIPROSES">✅ Terima Pembayaran</button>` : ""}
                 ${STATUSES_MERGED.map((st) => `<button type="button" class="lang-toggle" data-adm-id="${escM(o.id)}" data-adm-st="${st}">${st}</button>`).join("")}
               </div>
             </div>`;
         }).join("")
-      : "<p>Belum ada pesanan.</p>";
+      : "<p>Belum ada pesanan yang cocok.</p>";
   }
+
+  document.getElementById("adminSearchInput")?.addEventListener("input", renderAdminMerged);
+  document.getElementById("adminFilter")?.addEventListener("change", renderAdminMerged);
 
   document.getElementById("adminOrderList")?.addEventListener("click", async (e) => {
     if (!window.db) return;
@@ -1285,8 +1391,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const delBtn = e.target.closest("[data-adm-del]");
     if (delBtn) {
       if (!confirm("Hapus pesanan ini secara permanen?")) return;
-      await deleteDoc(doc(window.db, "orders", delBtn.dataset.admDel));
-      showThemeToast("Pesanan dihapus.");
+      try {
+        await deleteDoc(doc(window.db, "orders", delBtn.dataset.admDel));
+        showThemeToast("Pesanan dihapus.");
+      } catch (err) {
+        console.error("Gagal hapus order:", err);
+        showThemeToast("Gagal hapus order (cek Firestore Rules).");
+      }
       return;
     }
 
@@ -1295,8 +1406,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const id = btn.dataset.admId;
     const status = btn.dataset.admSt;
     const note = document.getElementById(`admNote-${id}`)?.value || "";
-    await updateDoc(doc(window.db, "orders", id), { status, adminNote: note });
-    showThemeToast(`Order diupdate ke ${status}`);
+    try {
+      await updateDoc(doc(window.db, "orders", id), { status, adminNote: note });
+      showThemeToast(`Order diupdate ke ${status}`);
+    } catch (err) {
+      console.error("Gagal update order:", err);
+      showThemeToast("Gagal update order (cek Firestore Rules).");
+    }
   });
 
   function renderAdminPendingUsers() {
@@ -1319,6 +1435,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const idx = appBtn ? Number(appBtn.dataset.approveUser) : rejBtn ? Number(rejBtn.dataset.rejectUser) : -1;
     if (idx < 0 || !pendingUsersMerged[idx]) return;
     const target = pendingUsersMerged[idx];
+
+    if (window.db && window.firebaseCollections && target.docId) {
+      try {
+        const { doc, deleteDoc } = window.firebaseCollections;
+        await deleteDoc(doc(window.db, "pending_users", target.docId));
+      } catch (err) {
+        console.error("Gagal hapus pending_users di Firestore:", err);
+        showThemeToast("Gagal hapus akun pending di Firestore (cek Rules!).");
+        return;
+      }
+    }
+
     if (appBtn) {
       const users = getRegisteredUsers();
       if (!users.some((x) => x.email.toLowerCase() === target.email.toLowerCase())) {
@@ -1326,10 +1454,7 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.setItem("fawzyy_registered_users", JSON.stringify(users));
       }
     }
-    if (window.db && window.firebaseCollections && target.docId) {
-      const { doc, deleteDoc } = window.firebaseCollections;
-      await deleteDoc(doc(window.db, "pending_users", target.docId)).catch(() => {});
-    }
+
     pendingUsersMerged.splice(idx, 1);
     savePendingUsers(pendingUsersMerged);
     renderAdminPendingUsers();
@@ -1375,19 +1500,33 @@ document.addEventListener("DOMContentLoaded", () => {
   function initFirestoreListeners() {
     if (!window.db || !window.firebaseCollections) return;
     const { collection, onSnapshot } = window.firebaseCollections;
-    onSnapshot(collection(window.db, "orders"), (snap) => {
-      mergedOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      renderMyOrdersMerged();
-      renderAdminMerged();
-      renderStatsAndTx();
-    });
-    onSnapshot(collection(window.db, "pending_users"), (snap) => {
-      const remote = snap.docs.map((d) => ({ docId: d.id, ...d.data() }));
-      const localOnly = pendingUsersMerged.filter((l) => !remote.some((r) => r.email === l.email));
-      pendingUsersMerged = [...remote, ...localOnly].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      savePendingUsers(pendingUsersMerged);
-      renderAdminPendingUsers();
-    });
+    onSnapshot(
+      collection(window.db, "orders"),
+      (snap) => {
+        mergedOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderMyOrdersMerged();
+        renderAdminMerged();
+        renderStatsAndTx();
+      },
+      (err) => {
+        console.error("orders snapshot error:", err);
+      },
+    );
+    onSnapshot(
+      collection(window.db, "pending_users"),
+      (snap) => {
+        firestorePendingReady = true;
+        pendingUsersMerged = snap.docs
+          .map((d) => ({ ...d.data(), docId: d.id }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        savePendingUsers(pendingUsersMerged);
+        renderAdminPendingUsers();
+      },
+      (err) => {
+        console.error("pending_users snapshot error:", err);
+        showThemeToast("Gagal sinkron akun pending (cek Firestore Rules).");
+      },
+    );
   }
 
   window.addEventListener("firebase-ready", initFirestoreListeners);
