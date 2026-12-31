@@ -180,8 +180,8 @@ document.addEventListener("DOMContentLoaded", () => {
       popular: 3,
       rating: 5.0,
       items: [
-        { id: 19, name: "100 Robux", section: "Paket Robux", price: 16000, desc: "Robux legal via Gamepass / T-Shirt", image: "robux.jpg", rbxAmount: 100 },
-        { id: 20, name: "500 Robux", section: "Paket Robux", price: 77500, desc: "Robux legal via Username Roblox", image: "500.jpg", rbxAmount: 500 },
+        { id: 19, name: "100 Robux", section: "Paket Robux", price: 12500, desc: "Robux legal via Gamepass / T-Shirt", image: "robux.jpg", rbxAmount: 100 },
+        { id: 20, name: "500 Robux", section: "Paket Robux", price: 60000, desc: "Robux legal via Username Roblox", image: "500.jpg", rbxAmount: 500 },
       ],
     },
   ];
