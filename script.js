@@ -1,26 +1,15 @@
 document.addEventListener("DOMContentLoaded", () => {
   const WHATSAPP_NUMBER = "6282120455523";
   const ADMIN_EMAIL = "fawzybangkit@gmail.com";
-  const TELEGRAM_CHAT_ID = "1007701636";
   const GOOGLE_CLIENT_ID =
     "571088132754-78seinpkcbv05l1ndtgml26e9u4657la.apps.googleusercontent.com";
   const DISCORD_CLIENT_ID = "1572462788977369108";
   const ASSET_BASE = "";
 
-  // Isi kalau ada angka RBX historis di luar Firestore (kalau di Firestore sudah ada semua, biarkan 0)
-  const BASE_RBX_OFFSET = 0;
-
-  const COIN_REWARD_RATE = 0.01;
-  const COIN_VOUCHERS = [
-    { id: "disc-5k", title: "Diskon Rp5.000", cost: 100, discount: 5000 },
-    { id: "disc-15k", title: "Diskon Rp15.000", cost: 280, discount: 15000 },
-    { id: "disc-30k", title: "Diskon Rp30.000", cost: 520, discount: 30000 },
-  ];
-
   const DEFAULT_FACE_AVATAR =
     "data:image/svg+xml," +
     encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="999" fill="#18181f"/><circle cx="32" cy="24" r="11" fill="#ef4444"/><path d="M12 56c2-11 10-17 20-17s18 6 20 17" fill="#ef4444"/></svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="999" fill="#23242b"/><circle cx="32" cy="24" r="11" fill="#71717a"/><path d="M12 56c2-11 10-17 20-17s18 6 20 17" fill="#71717a"/></svg>`,
     );
 
   const i18nDict = {
@@ -196,9 +185,9 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   ];
 
-  const STATUSES_MERGED = ["MENUNGGU_BAYAR", "PENDING", "DIPROSES", "SIAP DIAMBIL", "SELESAI"];
+  const STATUSES_MERGED = ["PENDING", "DIPROSES", "SIAP DIAMBIL", "SELESAI"];
   const PAYMENT_INFO_MERGED = {
-    qris: "Scan QRIS Dinamis (deteksi lunas otomatis).",
+    qris: "Scan QRIS Dinamis (deteksi lunas otomatis, tanpa kirim bukti).",
     dana: "DANA: 082120455523 a.n. Farrel A.F",
     gopay: "GoPay: 082120455523 a.n. Farrel A.F",
     shopeepay: "ShopeePay: 082120455523 a.n. Farrel A.F",
@@ -207,6 +196,8 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const SESSION_DURATION_MS = 6 * 60 * 60 * 1000;
+  const PENDING_USERS_KEY = "fawzyy_pending_users_v1";
+
   let currentLang = localStorage.getItem("fawzyy_lang") || "id";
   let mergedOrders = [];
   let mergedCart = [];
@@ -220,43 +211,21 @@ document.addEventListener("DOMContentLoaded", () => {
   let verifiedRoblox = null;
   let robloxLookupTimer = null;
   let robloxLookupSeq = 0;
-  let leaderboardRange = "month";
-  let appliedDiscount = 0;
-  let appliedVoucherId = "";
   const robloxCache = new Map();
 
   let reviewsData = (() => {
-    try { return JSON.parse(localStorage.getItem("fawzyy_reviews")) || []; } catch (_) { return []; }
+    try {
+      return JSON.parse(localStorage.getItem("fawzyy_reviews")) || [];
+    } catch (_) {
+      return [];
+    }
   })();
 
   const rp = (n) =>
-    new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Math.max(0, n || 0));
+    new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
   const escM = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const assetUrl = (file) => `${ASSET_BASE}${String(file || "").replace(/^\/+/, "")}`;
-
-  function maskName(raw) {
-    const clean = String(raw || "Buyer").trim();
-    if (clean.length <= 3) return `${clean[0] || "B"}***`;
-    return `${clean.slice(0, 2)}${"*".repeat(Math.min(4, clean.length - 3))}${clean.slice(-2)}`;
-  }
-
-  function getTierBadge(totalSpent) {
-    if (totalSpent >= 1000000) return { label: "Crazy Rich", cls: "tier-rich" };
-    if (totalSpent >= 250000) return { label: "Sultan", cls: "tier-sultan" };
-    return { label: "Langganan", cls: "tier-reg" };
-  }
-
-  function extractItemRbx(item) {
-    const direct = Number(item?.rbxAmount || item?.rbx || item?.robux || 0);
-    if (direct > 0) return direct;
-    const name = String(item?.name || item?.title || "");
-    if (!/\b(robux|rbx)\b/i.test(name)) return 0;
-    const match = name.match(/(\d[\d.,]*)/);
-    if (!match) return 0;
-    const parsed = Number(match[1].replace(/[.,]/g, ""));
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
 
   const themeToast = document.getElementById("themeToast");
   let toastTimer;
@@ -269,204 +238,120 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function stopQrisWatchers() {
-    if (qrisPollTimer) { clearInterval(qrisPollTimer); qrisPollTimer = null; }
-    if (qrisCountdownTimer) { clearInterval(qrisCountdownTimer); qrisCountdownTimer = null; }
+    if (qrisPollTimer) {
+      clearInterval(qrisPollTimer);
+      qrisPollTimer = null;
+    }
+    if (qrisCountdownTimer) {
+      clearInterval(qrisCountdownTimer);
+      qrisCountdownTimer = null;
+    }
   }
 
   function formatRemainingMs(ms) {
     const sec = Math.max(0, Math.floor(ms / 1000));
-    return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
   }
 
-  // PAGE NAVIGATION (HOME vs LEADERBOARD TERPISAH)
-  function setActivePage(page) {
-    const isLb = page === "leaderboard";
-    const homeEl = document.getElementById("homePageView");
-    const lbEl = document.getElementById("leaderboardPageView");
-    if (homeEl) homeEl.style.display = isLb ? "none" : "block";
-    if (lbEl) lbEl.style.display = isLb ? "block" : "none";
-    document.getElementById("navLeaderboardLink")?.classList.toggle("active", isLb);
-    document.getElementById("mobileDrawer")?.classList.remove("open");
-    if (isLb) renderLeaderboard();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  function getRegisteredUsers() {
+    try { return JSON.parse(localStorage.getItem("fawzyy_registered_users")) || []; } catch (_) { return []; }
   }
-
-  document.querySelectorAll("[data-page-nav]").forEach((el) => {
-    el.addEventListener("click", (e) => {
-      const targetPage = el.dataset.pageNav || "home";
-      const navCat = el.dataset.navCat;
-      if (navCat) {
-        mergedCategory = navCat;
-        document.querySelectorAll("#categoryTabs [data-category]").forEach((b) => b.classList.toggle("active", b.dataset.category === navCat));
-        renderGameList();
-      }
-      if (targetPage === "leaderboard") {
-        e.preventDefault();
-        setActivePage("leaderboard");
-      } else {
-        setActivePage("home");
-      }
-    });
-  });
-  document.getElementById("backToStoreFromLbBtn")?.addEventListener("click", () => setActivePage("home"));
-
-  // KOIN FC
-  function getCoinWalletMap() {
-    try { return JSON.parse(localStorage.getItem("fawzyy_coin_wallets")) || {}; } catch (_) { return {}; }
+  function getPendingUsers() {
+    try { return JSON.parse(localStorage.getItem(PENDING_USERS_KEY)) || []; } catch (_) { return []; }
   }
-  function getUserCoins(email) {
-    if (!email) return 0;
-    return Number(getCoinWalletMap()[email.toLowerCase()] || 0);
+  function savePendingUsers(list) {
+    localStorage.setItem(PENDING_USERS_KEY, JSON.stringify(list));
   }
-  async function setUserCoins(email, coins) {
-    if (!email) return;
-    const key = email.toLowerCase();
-    const safeCoins = Math.max(0, Math.floor(coins));
-    const map = getCoinWalletMap();
-    map[key] = safeCoins;
-    localStorage.setItem("fawzyy_coin_wallets", JSON.stringify(map));
-    updateNavbarCoins();
-    if (window.db && window.firebaseCollections) {
-      try {
-        await window.firebaseCollections.setDoc(
-          window.firebaseCollections.doc(window.db, "user_wallets", key),
-          { email: key, coins: safeCoins, updatedAt: Date.now() },
-          { merge: true },
-        );
-      } catch (_) {}
-    }
-  }
-
   function checkUserSession() {
     const raw = localStorage.getItem("fawzyy_user_session");
     if (!raw) return null;
     try {
       const s = JSON.parse(raw);
-      if (Date.now() - s.loginTime > SESSION_DURATION_MS) return null;
+      if (Date.now() - s.loginTime > SESSION_DURATION_MS) {
+        localStorage.removeItem("fawzyy_user_session");
+        return null;
+      }
       return s;
     } catch (_) { return null; }
   }
+
   let currentUser = checkUserSession();
+  let pendingUsersMerged = getPendingUsers();
 
-  function updateNavbarCoins() {
-    const coins = currentUser?.email ? getUserCoins(currentUser.email) : 0;
-    const pill = document.getElementById("navCoinValue");
-    const menuCoin = document.getElementById("accountMenuCoins");
-    if (pill) pill.textContent = coins.toLocaleString("id-ID");
-    if (menuCoin) menuCoin.textContent = `${coins.toLocaleString("id-ID")} FC`;
-  }
-
-  // TELEGRAM NOTIF (via backend proxy aman)
-  async function notifyTelegramOrder(order, eventLabel = "PESANAN BARU") {
-    try {
-      const itemsText = (order.items || []).map((i) => `• ${i.name} x${i.qty}`).join("\n");
-      const text = [
-        `🔔 *${eventLabel} — FAWZY STORE*`,
-        `Order: \`${order.orderNo}\``,
-        `Buyer: ${order.buyer || "-"}`,
-        `Roblox: @${order.roblox || "-"}`,
-        `Total: *${rp(order.total || 0)}*`,
-        `Status: ${order.status || "MENUNGGU_BAYAR"}`,
-        itemsText ? `Item:\n${itemsText}` : "",
-      ].filter(Boolean).join("\n");
-
-      await fetch("/api/telegram-notify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text }),
-      });
-    } catch (_) {}
-  }
-
-  // DROPDOWN AKUN
-  const accountDropdown = document.getElementById("accountDropdown");
-  function renderNavbarAuth() {
-    const authNavActions = document.getElementById("authNavActions");
-    const drawerAuth = document.getElementById("drawerAuthActions");
-    const dict = i18nDict[currentLang];
-    const reviewNameEl = document.getElementById("reviewName");
-    if (!authNavActions) return;
-
-    if (currentUser) {
-      if (reviewNameEl) reviewNameEl.value = currentUser.name;
-      const initial = (currentUser.name || "F").charAt(0).toUpperCase();
-      authNavActions.innerHTML = `
-        <button type="button" class="account-pill-btn" id="accountMenuTrigger">
-          <span class="account-avatar-dot">${escM(initial)}</span>
-          <span class="account-pill-name">${escM(currentUser.name)}</span>
-          <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
-        </button>`;
-      if (drawerAuth) {
-        drawerAuth.innerHTML = `<button type="button" class="btn-login" id="drawerOrdersBtn">Riwayat</button><button type="button" class="btn-register" id="drawerLogoutBtn">Keluar</button>`;
-      }
-      document.getElementById("accountMenuName").textContent = currentUser.name;
-      document.getElementById("accountMenuEmail").textContent = currentUser.email || "-";
-      document.getElementById("accountMenuAvatar").textContent = initial;
-      updateNavbarCoins();
-
-      document.getElementById("accountMenuTrigger")?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        accountDropdown?.classList.toggle("open");
-      });
-      document.getElementById("drawerOrdersBtn")?.addEventListener("click", () => { renderMyOrdersMerged(); openMergedModal("myOrdersModal"); });
-      document.getElementById("drawerLogoutBtn")?.addEventListener("click", () => {
-        localStorage.removeItem("fawzyy_user_session");
-        currentUser = null;
-        renderNavbarAuth();
-      });
-    } else {
-      if (reviewNameEl) reviewNameEl.value = "";
-      const html = `<button type="button" class="btn-login" id="navLoginBtn">${dict.btn_login}</button><button type="button" class="btn-register" id="navRegisterBtn">${dict.btn_register}</button>`;
-      authNavActions.innerHTML = html;
-      if (drawerAuth) drawerAuth.innerHTML = html;
-      document.querySelectorAll("#navLoginBtn, #drawerLoginBtn").forEach((b) => b.addEventListener("click", () => openAuthPage("login")));
-      document.querySelectorAll("#navRegisterBtn, #drawerRegisterBtn").forEach((b) => b.addEventListener("click", () => openAuthPage("register")));
-    }
-  }
-
-  document.addEventListener("click", () => accountDropdown?.classList.remove("open"));
-  accountDropdown?.addEventListener("click", (e) => e.stopPropagation());
-  document.getElementById("menuOrdersBtn")?.addEventListener("click", () => { accountDropdown?.classList.remove("open"); renderMyOrdersMerged(); openMergedModal("myOrdersModal"); });
-  document.getElementById("menuCoinsBtn")?.addEventListener("click", () => { accountDropdown?.classList.remove("open"); renderCoinsModal(); openMergedModal("coinsModal"); });
-  document.getElementById("openCoinsBtn")?.addEventListener("click", () => { renderCoinsModal(); openMergedModal("coinsModal"); });
-  document.getElementById("menuAdminBtn")?.addEventListener("click", () => {
-    accountDropdown?.classList.remove("open");
-    if ((currentUser?.email || "").toLowerCase() !== ADMIN_EMAIL.toLowerCase()) return showThemeToast("Khusus akun admin.");
-    renderAdminMerged();
-    openMergedModal("adminModal");
-  });
-  document.getElementById("menuLogoutBtn")?.addEventListener("click", () => {
-    localStorage.removeItem("fawzyy_user_session");
-    currentUser = null;
-    accountDropdown?.classList.remove("open");
-    renderNavbarAuth();
-    showThemeToast("Berhasil keluar");
-  });
-
-  // AUTH
+  // AUTH PAGE
   const authFullscreenPage = document.getElementById("authFullscreenPage");
   function openAuthPage(mode = "login") {
-    authFullscreenPage?.classList.add("active");
+    if (!authFullscreenPage) return;
+    authFullscreenPage.classList.add("active");
     document.body.style.overflow = "hidden";
+    switchAuthTab(mode);
+  }
+  function closeAuthPage() {
+    if (!authFullscreenPage) return;
+    authFullscreenPage.classList.remove("active");
+    document.body.style.overflow = "";
+  }
+  function switchAuthTab(mode) {
     const isLogin = mode === "login";
     document.getElementById("tabLoginBtn")?.classList.toggle("active", isLogin);
     document.getElementById("tabRegisterBtn")?.classList.toggle("active", !isLogin);
     document.getElementById("loginPanel")?.classList.toggle("active", isLogin);
     document.getElementById("registerPanel")?.classList.toggle("active", !isLogin);
   }
-  function closeAuthPage() { authFullscreenPage?.classList.remove("active"); document.body.style.overflow = ""; }
-  document.getElementById("tabLoginBtn")?.addEventListener("click", () => openAuthPage("login"));
-  document.getElementById("tabRegisterBtn")?.addEventListener("click", () => openAuthPage("register"));
+  document.getElementById("tabLoginBtn")?.addEventListener("click", () => switchAuthTab("login"));
+  document.getElementById("tabRegisterBtn")?.addEventListener("click", () => switchAuthTab("register"));
   document.getElementById("authCloseBtn")?.addEventListener("click", closeAuthPage);
+  document.querySelectorAll("#navLoginBtn, #drawerLoginBtn").forEach((b) => b.addEventListener("click", () => openAuthPage("login")));
+  document.querySelectorAll("#navRegisterBtn, #drawerRegisterBtn").forEach((b) => b.addEventListener("click", () => openAuthPage("register")));
   document.querySelectorAll(".toggle-pwd").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const inp = btn.previousElementSibling;
-      const ic = btn.querySelector("i");
-      if (!inp || !ic) return;
-      inp.type = inp.type === "password" ? "text" : "password";
-      ic.className = inp.type === "password" ? "fa-regular fa-eye" : "fa-regular fa-eye-slash";
+      const input = btn.previousElementSibling;
+      const icon = btn.querySelector("i");
+      if (!input || !icon) return;
+      input.type = input.type === "password" ? "text" : "password";
+      icon.className = input.type === "password" ? "fa-regular fa-eye" : "fa-regular fa-eye-slash";
     });
   });
+
+  function renderNavbarAuth() {
+    const authNavActions = document.getElementById("authNavActions");
+    const drawerAuthActions = document.getElementById("drawerAuthActions");
+    const dict = i18nDict[currentLang];
+    const reviewNameEl = document.getElementById("reviewName");
+    if (!authNavActions) return;
+
+    if (currentUser) {
+      if (reviewNameEl) reviewNameEl.value = currentUser.name;
+      const isAdminUser = (currentUser.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      const pillHtml = `
+        <div class="user-profile-pill">
+          <span>${escM(currentUser.name)}</span>
+          <button type="button" id="myOrdersBtn" style="background:transparent;border:none;color:var(--accent-red);font-weight:700;cursor:pointer;font-size:11.5px;">Riwayat</button>
+          ${isAdminUser ? `<button type="button" id="adminPanelBtn" style="background:transparent;border:none;color:#22c55e;font-weight:700;cursor:pointer;font-size:11.5px;">Admin</button>` : ""}
+          <button type="button" id="logoutBtn" style="background:transparent;border:none;color:var(--text-muted);cursor:pointer;" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>`;
+      authNavActions.innerHTML = pillHtml;
+      if (drawerAuthActions) drawerAuthActions.innerHTML = pillHtml;
+
+      document.querySelectorAll("#myOrdersBtn").forEach((b) => b.addEventListener("click", () => { renderMyOrdersMerged(); openMergedModal("myOrdersModal"); }));
+      document.querySelectorAll("#adminPanelBtn").forEach((b) => b.addEventListener("click", () => { renderAdminMerged(); renderAdminPendingUsers(); openMergedModal("adminModal"); }));
+      document.querySelectorAll("#logoutBtn").forEach((b) => b.addEventListener("click", () => {
+        localStorage.removeItem("fawzyy_user_session");
+        currentUser = null;
+        renderNavbarAuth();
+        showThemeToast("Berhasil keluar akun");
+      }));
+    } else {
+      if (reviewNameEl) reviewNameEl.value = "";
+      const html = `<button type="button" class="btn-login" id="navLoginBtn">${dict.btn_login}</button><button type="button" class="btn-register" id="navRegisterBtn">${dict.btn_register}</button>`;
+      authNavActions.innerHTML = html;
+      if (drawerAuthActions) drawerAuthActions.innerHTML = html;
+      document.querySelectorAll("#navLoginBtn, #drawerLoginBtn").forEach((b) => b.addEventListener("click", () => openAuthPage("login")));
+      document.querySelectorAll("#navRegisterBtn, #drawerRegisterBtn").forEach((b) => b.addEventListener("click", () => openAuthPage("register")));
+    }
+  }
 
   document.getElementById("googleLoginBtn")?.addEventListener("click", () => {
     if (typeof google === "undefined" || !google.accounts?.oauth2) return showThemeToast("SDK Google belum siap.");
@@ -483,8 +368,9 @@ document.addEventListener("DOMContentLoaded", () => {
             currentUser = { name: u.name.toUpperCase(), email: (u.email || "").toLowerCase(), avatar: u.picture || "", loginTime: Date.now() };
             localStorage.setItem("fawzyy_user_session", JSON.stringify(currentUser));
             renderNavbarAuth();
+            renderMyOrdersMerged();
             closeAuthPage();
-            showThemeToast(`Masuk sebagai ${currentUser.name}`);
+            showThemeToast(`Berhasil masuk sebagai ${currentUser.name}`);
           });
       },
     });
@@ -499,30 +385,55 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("formLogin")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-    const users = JSON.parse(localStorage.getItem("fawzyy_registered_users") || "[]");
-    const found = users.find((u) => u.email.toLowerCase() === email);
-    currentUser = { name: (found?.name || email.split("@")[0]).toUpperCase(), email, avatar: "", loginTime: Date.now() };
+    const password = document.getElementById("loginPassword").value;
+    if (pendingUsersMerged.some((u) => (u.email || "").toLowerCase() === email)) {
+      return showThemeToast("Akun masih menunggu verifikasi admin.");
+    }
+    const found = getRegisteredUsers().find((u) => u.email.toLowerCase() === email && u.password === password);
+    if (!found) return showThemeToast("Email belum terdaftar/terverifikasi atau password salah!");
+    currentUser = { name: found.name, email: found.email.toLowerCase(), avatar: "", loginTime: Date.now() };
     localStorage.setItem("fawzyy_user_session", JSON.stringify(currentUser));
     renderNavbarAuth();
+    renderMyOrdersMerged();
     closeAuthPage();
-    showThemeToast(`Selamat datang, ${currentUser.name}`);
+    showThemeToast(`Selamat datang, ${currentUser.name}!`);
   });
 
-  document.getElementById("formRegister")?.addEventListener("submit", (e) => {
+  document.getElementById("formRegister")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = document.getElementById("regName").value.trim();
+    const username = document.getElementById("regUsername").value.trim();
     const email = document.getElementById("regEmail").value.trim().toLowerCase();
+    const phone = document.getElementById("regPhone").value.trim();
     const password = document.getElementById("regPassword").value;
-    if (password !== document.getElementById("regConfirmPassword").value) return showThemeToast("Konfirmasi sandi tidak cocok!");
-    const users = JSON.parse(localStorage.getItem("fawzyy_registered_users") || "[]");
-    users.push({ name, email, password });
-    localStorage.setItem("fawzyy_registered_users", JSON.stringify(users));
+    const confirmPassword = document.getElementById("regConfirmPassword").value;
+    if (password.length < 6) return showThemeToast("Kata sandi minimal 6 karakter.");
+    if (password !== confirmPassword) return showThemeToast("Konfirmasi sandi tidak cocok!");
+
+    const verifyToken = Math.random().toString(36).slice(2, 12);
+    const newPending = { name, username, email, phone, password, verifyToken, status: "PENDING", createdAt: Date.now(), docId: null };
+    if (window.db && window.firebaseCollections) {
+      try {
+        const { collection, addDoc } = window.firebaseCollections;
+        const ref = await addDoc(collection(window.db, "pending_users"), newPending);
+        newPending.docId = ref.id;
+      } catch (_) {}
+    }
+    pendingUsersMerged.unshift(newPending);
+    savePendingUsers(pendingUsersMerged);
+    renderAdminPendingUsers();
     e.target.reset();
-    openAuthPage("login");
-    showThemeToast("Akun terdaftar! Silakan masuk.");
+    switchAuthTab("login");
+    showThemeToast("Pendaftaran terkirim! Menunggu verifikasi admin.");
   });
 
-  // THEME & LANG & FAQ & SLIDER
+  document.querySelector(".forgot-link")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const emailInput = document.getElementById("loginEmail").value.trim();
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Halo Admin, lupa password akun: ${emailInput || "-"}`)}`, "_blank");
+  });
+
+  // UI & THEME & LANG
   document.getElementById("mobileMenuBtn")?.addEventListener("click", () => document.getElementById("mobileDrawer")?.classList.toggle("open"));
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -531,7 +442,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   document.querySelectorAll(".faq-card").forEach((card) => {
-    card.querySelector(".faq-trigger")?.addEventListener("click", () => card.classList.toggle("open"));
+    card.querySelector(".faq-trigger")?.addEventListener("click", () => {
+      card.classList.toggle("open", !card.classList.contains("open"));
+    });
   });
 
   function applyTheme(theme, withWipe = false) {
@@ -580,9 +493,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("langToggle")?.addEventListener("click", () => applyLanguage(currentLang === "id" ? "en" : "id"));
 
+  // SLIDER
+  const sliderWrapper = document.querySelector(".slider-wrapper");
   const slides = document.querySelectorAll(".slide");
   const dots = document.querySelectorAll(".dot");
   let slideIdx = 0;
+  let sliderPaused = false;
   function showSlide(i) {
     if (!slides.length) return;
     slideIdx = (i + slides.length) % slides.length;
@@ -592,204 +508,137 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("nextBtn")?.addEventListener("click", () => showSlide(slideIdx + 1));
   document.getElementById("prevBtn")?.addEventListener("click", () => showSlide(slideIdx - 1));
   dots.forEach((d, n) => d.addEventListener("click", () => showSlide(n)));
-  setInterval(() => showSlide(slideIdx + 1), 6500);
+  sliderWrapper?.addEventListener("mouseenter", () => { sliderPaused = true; });
+  sliderWrapper?.addEventListener("mouseleave", () => { sliderPaused = false; });
+  setInterval(() => {
+    if (!sliderPaused && document.visibilityState === "visible") showSlide(slideIdx + 1);
+  }, 6500);
 
-  // KOIN & VOUCHER
-  function renderCoinsModal() {
-    const box = document.getElementById("coinsModalBody");
-    if (!box) return;
-    if (!currentUser?.email) return (box.innerHTML = "<p>Login dulu untuk memakai koin FC.</p>");
-    const coins = getUserCoins(currentUser.email);
-    box.innerHTML = `
-      <div class="merged-order-item" style="display:flex;justify-content:space-between;align-items:center">
-        <div><strong>Saldo Koin Kamu</strong><div style="font-size:12px;color:var(--text-muted)">Dapat ${Math.round(COIN_REWARD_RATE * 100)}% dari order SELESAI</div></div>
-        <strong style="color:#facc15;font-size:18px">${coins.toLocaleString("id-ID")} FC</strong>
-      </div>
-      ${COIN_VOUCHERS.map((v) => {
-        const active = appliedVoucherId === v.id;
-        return `
-          <div class="merged-order-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-            <div><strong>${escM(v.title)}</strong><div style="font-size:12px;color:var(--text-muted)">Butuh ${v.cost} FC</div></div>
-            <button type="button" class="lang-toggle ${active ? "active" : ""}" data-redeem-voucher="${v.id}" ${coins < v.cost && !active ? "disabled" : ""}>
-              ${active ? "Dipakai (Lepas)" : "Tukarkan"}
-            </button>
-          </div>`;
-      }).join("")}`;
+  // STATS & TRANSAKSI SUKSES TERBARU
+  function getCompletedOrders() {
+    return mergedOrders.filter((o) => String(o.status || "").trim().toUpperCase() === "SELESAI");
   }
 
-  document.getElementById("coinsModalBody")?.addEventListener("click", async (e) => {
-    const btn = e.target.closest("[data-redeem-voucher]");
-    if (!btn || !currentUser?.email) return;
-    const v = COIN_VOUCHERS.find((x) => x.id === btn.dataset.redeemVoucher);
-    if (!v) return;
-    const coins = getUserCoins(currentUser.email);
-    if (appliedVoucherId === v.id) {
-      appliedVoucherId = "";
-      appliedDiscount = 0;
-      await setUserCoins(currentUser.email, coins + v.cost);
-      showThemeToast("Voucher dilepas, koin dikembalikan.");
-    } else {
-      if (coins < v.cost) return showThemeToast("Koin belum cukup.");
-      appliedVoucherId = v.id;
-      appliedDiscount = v.discount;
-      await setUserCoins(currentUser.email, coins - v.cost);
-      showThemeToast(`${v.title} aktif di checkout!`);
-    }
-    renderCoinsModal();
-    renderCartMerged();
-  });
-
-  // LEADERBOARD
-  function filterOrdersByRange(orders) {
-    const now = Date.now();
-    const dayMs = 24 * 60 * 60 * 1000;
-    return orders.filter((o) => {
-      if (String(o.status || "").toUpperCase() !== "SELESAI") return false;
-      const t = Number(o.createdAt || 0);
-      if (leaderboardRange === "today") return now - t <= dayMs;
-      if (leaderboardRange === "week") return now - t <= 7 * dayMs;
-      if (leaderboardRange === "month") return now - t <= 30 * dayMs;
-      return true;
-    });
+  function parseNumericAmount(val) {
+    if (typeof val === "number") return Number.isFinite(val) && val > 0 ? val : 0;
+    const cleaned = String(val ?? "").replace(/[^\d]/g, "");
+    const n = Number(cleaned);
+    return Number.isFinite(n) && n > 0 ? n : 0;
   }
 
-  function renderLeaderboard() {
-    const podiumEl = document.getElementById("leaderboardPodium");
-    const listEl = document.getElementById("leaderboardList");
-    const countEl = document.getElementById("lbBuyerCount");
-    if (!podiumEl || !listEl) return;
+  function extractOrderRbx(order) {
+    const direct = parseNumericAmount(order?.rbxAmount ?? order?.robux ?? order?.rbx);
+    if (direct > 0) return direct;
 
-    const doneOrders = filterOrdersByRange(mergedOrders);
-    const map = new Map();
-    for (const o of doneOrders) {
-      const key = String(o.email || o.roblox || o.buyer || "guest").toLowerCase();
-      const prev = map.get(key) || {
-        masked: maskName(o.buyer || o.roblox || "Buyer"),
-        avatar: o.robloxAvatar || DEFAULT_FACE_AVATAR,
-        totalSpent: 0,
-        orderCount: 0,
-      };
-      prev.totalSpent += Number(o.total) || 0;
-      prev.orderCount += 1;
-      if (o.robloxAvatar) prev.avatar = o.robloxAvatar;
-      map.set(key, prev);
+    let total = 0;
+    if (Array.isArray(order?.items)) {
+      for (const it of order.items) {
+        const qty = Math.max(1, Number(it?.qty) || 1);
+        const itemRbx = parseNumericAmount(it?.rbxAmount ?? it?.robux ?? it?.rbx);
+        if (itemRbx > 0) {
+          total += itemRbx * qty;
+          continue;
+        }
+        const label = typeof it === "string" ? it : `${it?.name || ""} ${it?.title || ""}`;
+        const match = label.match(/(\d[\d.,]*)\s*(?:robux|rbx)\b/i);
+        if (match) {
+          const parsed = parseNumericAmount(match[1]);
+          if (parsed > 0) total += parsed * qty;
+        }
+      }
     }
-
-    const ranked = [...map.values()].sort((a, b) => b.totalSpent - a.totalSpent);
-    if (countEl) countEl.textContent = `Top ${Math.min(25, ranked.length)} dari ${ranked.length} pembeli`;
-
-    if (!ranked.length) {
-      podiumEl.innerHTML = "";
-      listEl.innerHTML = `<div class="tx-empty-state">Belum ada pesanan SELESAI pada periode ini.</div>`;
-      return;
-    }
-
-    podiumEl.innerHTML = ranked.slice(0, 3).map((u, i) => {
-      const rank = i + 1;
-      const tier = getTierBadge(u.totalSpent);
-      return `
-        <div class="lb-podium-card rank-${rank}">
-          ${rank === 1 ? `<div class="lb-crown"><i class="fa-solid fa-crown"></i></div>` : ""}
-          <img src="${escM(u.avatar)}" alt="${escM(u.masked)}" class="lb-avatar" onerror="this.onerror=null;this.src='${DEFAULT_FACE_AVATAR}';" />
-          <div class="lb-name">${escM(u.masked)}</div>
-          <span class="lb-tier ${tier.cls}">${tier.label}</span>
-          <div class="lb-total">${rp(u.totalSpent)}</div>
-          <div class="lb-orders">${u.orderCount} pesanan</div>
-          <div class="lb-pedestal">${rank}</div>
-        </div>`;
-    }).join("");
-
-    listEl.innerHTML = ranked.slice(3, 12).map((u, i) => {
-      const tier = getTierBadge(u.totalSpent);
-      return `
-        <div class="lb-row">
-          <div class="lb-row-rank">${i + 4}</div>
-          <img src="${escM(u.avatar)}" alt="${escM(u.masked)}" class="lb-row-avatar" onerror="this.onerror=null;this.src='${DEFAULT_FACE_AVATAR}';" />
-          <div class="lb-row-info">
-            <div class="lb-row-name">${escM(u.masked)} <span class="lb-tier ${tier.cls}">${tier.label}</span></div>
-            <div class="lb-row-meta">${u.orderCount} pesanan</div>
-          </div>
-          <div class="lb-row-total">${rp(u.totalSpent)}</div>
-        </div>`;
-    }).join("");
+    return total;
   }
 
-  document.getElementById("lbFilterBar")?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-lb-range]");
-    if (!btn) return;
-    leaderboardRange = btn.dataset.lbRange;
-    document.querySelectorAll("#lbFilterBar [data-lb-range]").forEach((b) => b.classList.toggle("active", b === btn));
-    renderLeaderboard();
-  });
-
-  // STATS & TX
   function renderStatsAndTx() {
     const dict = i18nDict[currentLang];
-    const doneOrders = mergedOrders.filter((o) => String(o.status || "").toUpperCase() === "SELESAI");
-    const totalRbx =
-      BASE_RBX_OFFSET +
-      doneOrders.reduce((sum, o) => {
-        const items = Array.isArray(o.items) ? o.items : [];
-        return sum + items.reduce((s, it) => s + extractItemRbx(it) * (Number(it.qty) || 1), 0);
-      }, 0);
-    const avgRating = reviewsData.length ? reviewsData.reduce((s, r) => s + (Number(r.rating) || 5), 0) / reviewsData.length : 0;
+    const doneOrders = getCompletedOrders();
+    const totalRbx = doneOrders.reduce((acc, o) => acc + extractOrderRbx(o), 0);
 
-    document.getElementById("statRbxValue").textContent = totalRbx.toLocaleString("id-ID");
-    document.getElementById("statOrdersValue").textContent = doneOrders.length.toLocaleString("id-ID");
-    document.getElementById("statRatingValue").textContent = avgRating.toFixed(1);
-    document.getElementById("statReviewsSub").textContent = `${dict.stat_reviews_sub_prefix} ${reviewsData.length} ${dict.stat_reviews_sub_suffix}`;
+    const reviewCount = reviewsData.length;
+    const avgRating = reviewCount > 0
+      ? reviewsData.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / reviewCount
+      : 0.0;
 
+    const rbxEl = document.getElementById("statRbxValue");
+    const ordEl = document.getElementById("statOrdersValue");
+    const ratEl = document.getElementById("statRatingValue");
+    const subEl = document.getElementById("statReviewsSub");
     const txGrid = document.getElementById("txGrid");
+
+    if (rbxEl) rbxEl.textContent = totalRbx.toLocaleString("id-ID");
+    if (ordEl) ordEl.textContent = doneOrders.length.toLocaleString("id-ID");
+    if (ratEl) ratEl.textContent = avgRating.toFixed(1);
+    if (subEl) subEl.textContent = `${dict.stat_reviews_sub_prefix} ${reviewCount} ${dict.stat_reviews_sub_suffix}`;
+
     if (txGrid) {
-      txGrid.innerHTML = doneOrders.length
-        ? doneOrders.slice(0, 3).map((o) => {
-            const first = o.items?.[0] || { name: "Pesanan", image: DEFAULT_FACE_AVATAR };
-            return `
-              <div class="tx-card">
-                <div class="tx-media">
-                  <img src="${escM(assetUrl(first.image))}" class="tx-item-img" onerror="this.onerror=null;this.src='${DEFAULT_FACE_AVATAR}';" />
-                  <div class="tx-buyer-avatar">${escM(maskName(o.buyer || o.roblox).charAt(0))}</div>
-                </div>
-                <div class="tx-details">
-                  <div class="tx-item-title">${escM(first.name)}</div>
-                  <div class="tx-meta">${escM(maskName(o.buyer || o.roblox))} • ${dict.tx_just_now}</div>
-                  <div class="tx-price">${rp(o.total || 0)}</div>
-                </div>
-              </div>`;
-          }).join("")
-        : `<div class="tx-empty-state"><i class="fa-solid fa-receipt"></i><span>${dict.tx_empty}</span></div>`;
+      if (!doneOrders.length) {
+        txGrid.innerHTML = `<div class="tx-empty-state"><i class="fa-solid fa-receipt"></i><span>${dict.tx_empty}</span></div>`;
+      } else {
+        txGrid.innerHTML = doneOrders.slice(0, 3).map((o) => {
+          const firstItem = (o.items && o.items[0]) || { name: "Pesanan", image: DEFAULT_FACE_AVATAR };
+          const buyer = o.buyer || o.roblox || "Buyer";
+          return `
+            <div class="tx-card">
+              <div class="tx-media">
+                <img src="${escM(assetUrl(firstItem.image || DEFAULT_FACE_AVATAR))}" alt="${escM(firstItem.name)}" class="tx-item-img" onerror="this.onerror=null;this.src='${DEFAULT_FACE_AVATAR}';" />
+                <div class="tx-buyer-avatar">${escM(buyer.charAt(0).toUpperCase())}</div>
+              </div>
+              <div class="tx-details">
+                <div class="tx-item-title">${escM(firstItem.name)}${o.items?.length > 1 ? ` +${o.items.length - 1}` : ""}</div>
+                <div class="tx-meta">${escM(buyer)} • ${dict.tx_just_now}</div>
+                <div class="tx-price">${rp(o.total || 0)}</div>
+              </div>
+            </div>`;
+        }).join("");
+      }
     }
-    renderLeaderboard();
   }
 
-  // CATALOG & CART
+  // KATALOG GAME -> KLIK GAME -> ITEM DI DALAMNYA
   function getGameMinPrice(game) {
     const prices = (game.items || []).map((i) => Number(i.price) || 0);
     return prices.length ? Math.min(...prices) : 0;
+  }
+
+  function getFilteredGames() {
+    const q = (document.getElementById("searchInput")?.value || document.getElementById("mobileSearchInput")?.value || "").trim().toLowerCase();
+    const sort = document.getElementById("sortSelect")?.value || "popular";
+    let list = GAMES_CATALOG.filter((g) => {
+      const matchCat = mergedCategory === "all" || g.category === mergedCategory;
+      const matchQ = !q || g.name.toLowerCase().includes(q) || g.items.some((i) => i.name.toLowerCase().includes(q));
+      return matchCat && matchQ;
+    });
+    if (sort === "low") list.sort((a, b) => getGameMinPrice(a) - getGameMinPrice(b));
+    else if (sort === "high") list.sort((a, b) => getGameMinPrice(b) - getGameMinPrice(a));
+    else if (sort === "az") list.sort((a, b) => a.name.localeCompare(b.name));
+    else list.sort((a, b) => a.popular - b.popular);
+    return list;
   }
 
   function renderGameList() {
     selectedGameId = null;
     document.getElementById("gameListView").style.display = "block";
     document.getElementById("gameDetailView").style.display = "none";
+    document.getElementById("catalogHeading").textContent = "Pilih Game Favoritmu";
     document.getElementById("allCount").textContent = String(GAMES_CATALOG.length);
-    const q = (document.getElementById("searchInput")?.value || document.getElementById("mobileSearchInput")?.value || "").trim().toLowerCase();
-    const sort = document.getElementById("sortSelect")?.value || "popular";
-    const list = GAMES_CATALOG.filter((g) => (mergedCategory === "all" || g.category === mergedCategory) && (!q || g.name.toLowerCase().includes(q)));
-    if (sort === "low") list.sort((a, b) => getGameMinPrice(a) - getGameMinPrice(b));
-    else if (sort === "high") list.sort((a, b) => getGameMinPrice(b) - getGameMinPrice(a));
-    else if (sort === "az") list.sort((a, b) => a.name.localeCompare(b.name));
-    else list.sort((a, b) => a.popular - b.popular);
 
-    document.getElementById("gameGrid").innerHTML = list.map((g) => `
-      <div class="game-card" data-open-game="${g.id}">
-        <div class="game-card-cover"><img src="${escM(assetUrl(g.cover))}" alt="${escM(g.name)}" /><span class="game-card-pill">${escM(g.badge)}</span></div>
-        <div class="game-card-body">
-          <div class="game-card-title">${escM(g.name)}</div>
-          <div class="game-card-sub">${g.comingSoon ? "Segera hadir" : `${g.items.length} item`} • ★ ${g.rating.toFixed(1)}</div>
-          <div class="game-card-price">${g.comingSoon ? "Coming Soon" : `Mulai ${rp(getGameMinPrice(g))}`}</div>
-        </div>
-      </div>`).join("");
+    const grid = document.getElementById("gameGrid");
+    const games = getFilteredGames();
+    grid.innerHTML = games.length
+      ? games.map((g) => `
+          <div class="game-card" data-open-game="${escM(g.id)}">
+            <div class="game-card-cover">
+              <img src="${escM(assetUrl(g.cover))}" alt="${escM(g.name)}" onerror="this.onerror=null;this.src='${DEFAULT_FACE_AVATAR}';" />
+              <span class="game-card-pill">${escM(g.badge)}</span>
+            </div>
+            <div class="game-card-body">
+              <div class="game-card-title">${escM(g.name)}</div>
+              <div class="game-card-sub">${g.comingSoon ? "Segera hadir" : `${g.items.length} item tersedia`} • ★ ${g.rating.toFixed(1)}</div>
+              <div class="game-card-price">${g.comingSoon ? "Coming Soon" : `Mulai ${rp(getGameMinPrice(g))}`}</div>
+            </div>
+          </div>`).join("")
+      : `<div class="tx-empty-state">Game tidak ditemukan.</div>`;
   }
 
   function openGameDetail(gameId) {
@@ -798,201 +647,764 @@ document.addEventListener("DOMContentLoaded", () => {
     selectedGameId = game.id;
     document.getElementById("gameListView").style.display = "none";
     document.getElementById("gameDetailView").style.display = "block";
+    document.getElementById("catalogHeading").textContent = game.name;
     document.getElementById("detailGameImg").src = assetUrl(game.cover);
+    document.getElementById("detailGameBadge").textContent = game.comingSoon ? "COMING SOON" : game.category === "robux" ? "ROBUX" : "GIFT IN GAME";
     document.getElementById("detailGameTitle").textContent = game.name;
     document.getElementById("detailGameDesc").textContent = game.desc;
-    document.getElementById("detailGameStats").textContent = game.comingSoon ? "Coming Soon" : `★ ${game.rating.toFixed(1)} • ${game.items.length} item`;
+    document.getElementById("detailGameStats").textContent = game.comingSoon
+      ? `★ ${game.rating.toFixed(1)} • Coming Soon`
+      : `★ ${game.rating.toFixed(1)} • ${game.items.length} item tersedia`;
     document.getElementById("detailGamePrice").textContent = game.comingSoon ? "Coming Soon" : `Mulai ${rp(getGameMinPrice(game))}`;
+    document.getElementById("itemSearchInput").value = "";
 
     if (game.comingSoon) {
-      document.getElementById("gameItemsContainer").innerHTML = `<div class="tx-empty-state">Coming Soon</div>`;
+      document.getElementById("gameItemsContainer").innerHTML = `
+        <div class="tx-empty-state" style="padding:28px;text-align:center">
+          <i class="fa-solid fa-clock"></i>
+          <div style="margin-top:8px;font-weight:700">Coming Soon</div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px">Item ${escM(game.name)} belum dibuka untuk order.</div>
+        </div>`;
+      renderSidebarCart();
       return;
     }
-    const secs = [...new Set(game.items.map((i) => i.section))];
-    document.getElementById("gameItemsContainer").innerHTML = secs.map((sec) => `
-      <div class="game-section-title">${escM(sec)}</div>
-      <div class="game-items-grid">${game.items.filter((i) => i.section === sec).map((it) => `
-        <div class="merged-product-card">
-          <img src="${escM(assetUrl(it.image))}" class="merged-product-img" />
-          <strong>${escM(it.name)}</strong>
-          <small style="color:var(--text-muted)">${escM(it.desc)}</small>
-          <strong style="color:var(--accent-red)">${rp(it.price)}</strong>
-          <button type="button" class="auth-submit-btn" data-add-item="${game.id}:${it.id}">+ Keranjang</button>
-        </div>`).join("")}</div>`).join("");
+
+    renderGameItems(game);
+    renderSidebarCart();
   }
 
-  document.getElementById("gameGrid")?.addEventListener("click", (e) => { const c = e.target.closest("[data-open-game]"); if (c) openGameDetail(c.dataset.openGame); });
+  function renderGameItems(game) {
+    if (game?.comingSoon) return;
+    const q = (document.getElementById("itemSearchInput")?.value || "").trim().toLowerCase();
+    const container = document.getElementById("gameItemsContainer");
+    const items = (game.items || []).filter((it) => !q || it.name.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q));
+    const sections = [...new Set(items.map((i) => i.section))];
+
+    container.innerHTML = sections.length
+      ? sections.map((sec) => `
+          <div class="game-section-title">${escM(sec)}</div>
+          <div class="game-items-grid">
+            ${items.filter((i) => i.section === sec).map((it) => `
+              <div class="merged-product-card">
+                <img src="${escM(assetUrl(it.image))}" alt="${escM(it.name)}" class="merged-product-img" onerror="this.onerror=null;this.src='${DEFAULT_FACE_AVATAR}';" />
+                <strong>${escM(it.name)}</strong>
+                <small style="color:var(--text-muted)">${escM(it.desc)}</small>
+                <strong style="color:var(--accent-red)">${rp(it.price)}</strong>
+                <button type="button" class="auth-submit-btn" data-add-item="${game.id}:${it.id}">+ Keranjang</button>
+              </div>`).join("")}
+          </div>`).join("")
+      : `<div class="tx-empty-state">Item tidak ditemukan.</div>`;
+  }
+
+  document.getElementById("gameGrid")?.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-open-game]");
+    if (card) openGameDetail(card.dataset.openGame);
+  });
   document.getElementById("backToGamesBtn")?.addEventListener("click", renderGameList);
+  document.getElementById("itemSearchInput")?.addEventListener("input", () => {
+    const game = GAMES_CATALOG.find((g) => g.id === selectedGameId);
+    if (game && !game.comingSoon) renderGameItems(game);
+  });
+
   document.getElementById("categoryTabs")?.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-category]");
-    if (!b) return;
-    mergedCategory = b.dataset.category;
-    document.querySelectorAll("#categoryTabs [data-category]").forEach((x) => x.classList.toggle("active", x === b));
+    const btn = e.target.closest("[data-category]");
+    if (!btn) return;
+    mergedCategory = btn.dataset.category;
+    document.querySelectorAll("#categoryTabs [data-category]").forEach((b) => b.classList.toggle("active", b === btn));
     renderGameList();
   });
-  document.getElementById("searchInput")?.addEventListener("input", renderGameList);
-  document.getElementById("mobileSearchInput")?.addEventListener("input", renderGameList);
+
+  document.querySelectorAll("[data-nav-cat]").forEach((link) => {
+    link.addEventListener("click", () => {
+      mergedCategory = link.dataset.navCat || "all";
+      renderGameList();
+    });
+  });
+
+  const syncSearch = () => {
+    const a = document.getElementById("searchInput");
+    const b = document.getElementById("mobileSearchInput");
+    if (document.activeElement === a && b) b.value = a.value;
+    if (document.activeElement === b && a) a.value = b.value;
+    renderGameList();
+  };
+  document.getElementById("searchInput")?.addEventListener("input", syncSearch);
+  document.getElementById("mobileSearchInput")?.addEventListener("input", syncSearch);
   document.getElementById("sortSelect")?.addEventListener("change", renderGameList);
 
   document.getElementById("gameItemsContainer")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-add-item]");
     if (!btn) return;
-    const [gid, iid] = btn.dataset.addItem.split(":");
-    const game = GAMES_CATALOG.find((g) => g.id === gid);
-    const item = game?.items.find((i) => String(i.id) === iid);
+    const [gameId, itemId] = btn.dataset.addItem.split(":");
+    const game = GAMES_CATALOG.find((g) => g.id === gameId);
+    if (game?.comingSoon) return showThemeToast(`${game.name} masih Coming Soon.`);
+    const item = game?.items.find((i) => String(i.id) === itemId);
     if (!item) return;
-    const found = mergedCart.find((c) => c.id === item.id && c.gameId === game.id);
-    if (found) found.qty += 1;
+    const existing = mergedCart.find((c) => c.id === item.id && c.gameId === game.id);
+    if (existing) existing.qty += 1;
     else mergedCart.push({ ...item, gameId: game.id, gameName: game.name, qty: 1 });
     renderCartMerged();
     showThemeToast(`${item.name} masuk keranjang`);
   });
 
-  function renderCartMerged() {
-    const subtotal = mergedCart.reduce((s, i) => s + i.price * i.qty, 0);
-    const total = Math.max(0, subtotal - appliedDiscount);
-    const qty = mergedCart.reduce((s, i) => s + i.qty, 0);
-    document.getElementById("cartCount").textContent = String(qty);
-    document.getElementById("cartTotal").textContent = rp(total);
-    document.getElementById("sidebarCartTotal").textContent = rp(total);
-    document.getElementById("checkoutDiscountLabel").textContent = appliedDiscount ? `-${rp(appliedDiscount)}` : "Rp0";
-    const html = mergedCart.length
-      ? mergedCart.map((i, idx) => `<div class="merged-order-item merged-cart-row"><div><strong>${escM(i.name)}</strong><div style="font-size:11px;color:var(--text-muted)">${rp(i.price * i.qty)}</div></div><div class="merged-cart-controls"><button type="button" class="merged-qty-btn" data-dec="${idx}">-</button><span>${i.qty}</span><button type="button" class="merged-qty-btn" data-inc="${idx}">+</button></div></div>`).join("")
-      : "<p>Keranjang kosong.</p>";
-    document.getElementById("cartItems").innerHTML = html;
-    document.getElementById("sidebarCartList").innerHTML = html;
-  }
-
-  const onCartQty = (e) => {
-    const dec = e.target.closest("[data-dec]");
-    const inc = e.target.closest("[data-inc]");
-    if (dec) { const idx = Number(dec.dataset.dec); if (--mergedCart[idx].qty <= 0) mergedCart.splice(idx, 1); renderCartMerged(); }
-    if (inc) { mergedCart[Number(inc.dataset.inc)].qty += 1; renderCartMerged(); }
-  };
-  document.getElementById("cartItems")?.addEventListener("click", onCartQty);
-  document.getElementById("sidebarCartList")?.addEventListener("click", onCartQty);
-  document.getElementById("clearGameCartBtn")?.addEventListener("click", () => { mergedCart = []; renderCartMerged(); });
-
-  // MODALS & CHECKOUT
+  // CART & SIDEBAR
   function openMergedModal(id) {
-    document.getElementById("mergedModalBackdrop").style.display = "flex";
-    ["myOrdersModal", "cartModal", "paymentModal", "checkOrderModal", "adminModal", "coinsModal"].forEach((m) => {
+    const backdrop = document.getElementById("mergedModalBackdrop");
+    if (!backdrop) return;
+    ["myOrdersModal", "cartModal", "paymentModal", "checkOrderModal", "adminModal"].forEach((m) => {
       const el = document.getElementById(m);
       if (el) el.style.display = m === id ? "block" : "none";
     });
+    backdrop.style.display = "flex";
   }
-  function closeMergedModal() { stopQrisWatchers(); document.getElementById("mergedModalBackdrop").style.display = "none"; }
+  function closeMergedModal() {
+    stopQrisWatchers();
+    const backdrop = document.getElementById("mergedModalBackdrop");
+    if (backdrop) backdrop.style.display = "none";
+  }
   document.querySelectorAll("[data-close-merged]").forEach((b) => b.addEventListener("click", closeMergedModal));
   document.getElementById("openCartBtn")?.addEventListener("click", () => openMergedModal("cartModal"));
   document.getElementById("openCheckOrderBtn")?.addEventListener("click", () => openMergedModal("checkOrderModal"));
 
-  async function handleCheckout() {
-    if (!currentUser) { closeMergedModal(); return openAuthPage("login"); }
+  function renderSidebarCart() {
+    const listEl = document.getElementById("sidebarCartList");
+    const totalEl = document.getElementById("sidebarCartTotal");
+    if (!listEl || !totalEl) return;
+    const total = mergedCart.reduce((s, i) => s + i.price * i.qty, 0);
+    totalEl.textContent = rp(total);
+    listEl.innerHTML = mergedCart.length
+      ? mergedCart.map((i, idx) => `
+          <div class="merged-cart-row" style="padding:6px 0;border-bottom:1px solid var(--border-subtle)">
+            <div style="min-width:0">
+              <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escM(i.name)}</div>
+              <div style="font-size:11px;color:var(--accent-red)">${rp(i.price * i.qty)}</div>
+            </div>
+            <div class="merged-cart-controls">
+              <button type="button" class="merged-qty-btn" data-cart-dec="${idx}">-</button>
+              <span>${i.qty}</span>
+              <button type="button" class="merged-qty-btn" data-cart-inc="${idx}">+</button>
+            </div>
+          </div>`).join("")
+      : `<div style="font-size:12px;color:var(--text-dim);padding:8px 0">Belum ada item dipilih.</div>`;
+  }
+
+  function renderCartMerged() {
+    const box = document.getElementById("cartItems");
+    const totalEl = document.getElementById("cartTotal");
+    const countEl = document.getElementById("cartCount");
+    const qty = mergedCart.reduce((s, i) => s + i.qty, 0);
+    const total = mergedCart.reduce((s, i) => s + i.price * i.qty, 0);
+    if (countEl) countEl.textContent = String(qty);
+    if (totalEl) totalEl.textContent = rp(total);
+    if (box) {
+      box.innerHTML = mergedCart.length
+        ? mergedCart.map((i, idx) => `
+            <div class="merged-order-item merged-cart-row">
+              <div><strong>${escM(i.name)}</strong><div style="font-size:11px;color:var(--text-muted)">${escM(i.gameName)} • ${rp(i.price * i.qty)}</div></div>
+              <div class="merged-cart-controls">
+                <button type="button" class="merged-qty-btn" data-cart-dec="${idx}">-</button>
+                <span>${i.qty}</span>
+                <button type="button" class="merged-qty-btn" data-cart-inc="${idx}">+</button>
+                <button type="button" class="merged-qty-btn" data-cart-del="${idx}">✕</button>
+              </div>
+            </div>`).join("")
+        : "<p>Keranjang kosong.</p>";
+    }
+    renderSidebarCart();
+  }
+
+  const handleCartClick = (e) => {
+    const dec = e.target.closest("[data-cart-dec]");
+    const inc = e.target.closest("[data-cart-inc]");
+    const del = e.target.closest("[data-cart-del]");
+    if (dec) {
+      const idx = Number(dec.dataset.cartDec);
+      if (--mergedCart[idx].qty <= 0) mergedCart.splice(idx, 1);
+      renderCartMerged();
+    } else if (inc) {
+      mergedCart[Number(inc.dataset.cartInc)].qty += 1;
+      renderCartMerged();
+    } else if (del) {
+      mergedCart.splice(Number(del.dataset.cartDel), 1);
+      renderCartMerged();
+    }
+  };
+  document.getElementById("cartItems")?.addEventListener("click", handleCartClick);
+  document.getElementById("sidebarCartList")?.addEventListener("click", handleCartClick);
+  document.getElementById("clearGameCartBtn")?.addEventListener("click", () => {
+    mergedCart = [];
+    renderCartMerged();
+  });
+
+  function syncRobloxVerifyCard({ displayName, username, userId, avatarUrl, statusText, statusClass = "", verified = false }) {
+    const setBox = (prefix) => {
+      const img = document.getElementById(`${prefix}Avatar`);
+      const nameEl = document.getElementById(`${prefix}Name`);
+      const badgeEl = document.getElementById(`${prefix}Badge`);
+      const handleEl = document.getElementById(`${prefix}Handle`);
+      const st = document.getElementById(`${prefix}Status`);
+      if (img) img.src = avatarUrl || DEFAULT_FACE_AVATAR;
+      if (nameEl) nameEl.textContent = displayName || username || "Ketik username";
+      if (badgeEl) badgeEl.style.display = verified ? "inline-flex" : "none";
+      if (handleEl) handleEl.textContent = username ? `@${username}` : "@username";
+      if (st) {
+        st.textContent = statusText || "";
+        st.className = `roblox-sheet-status ${statusClass}`.trim();
+      }
+    };
+    setBox("robloxPreview");
+    setBox("sidebarRoblox");
+    const link = document.getElementById("robloxProfileLink");
+    if (link) link.href = userId ? `https://www.roblox.com/users/${userId}/profile` : "https://www.roblox.com";
+  }
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function lookupRobloxAccount(raw) {
+    const username = String(raw || "").trim().replace(/^@+/, "");
+    const seq = ++robloxLookupSeq;
+    verifiedRoblox = null;
+    if (!username) {
+      return syncRobloxVerifyCard({ displayName: "Ketik username", username: "", statusText: "Cek akun otomatis" });
+    }
+    if (username.length < 2 || username.length > 25) {
+      return syncRobloxVerifyCard({ displayName: username, username, statusText: "Username minimal 2 karakter", statusClass: "err", verified: false });
+    }
+
+    const cacheKey = username.toLowerCase();
+    if (robloxCache.has(cacheKey)) {
+      const c = robloxCache.get(cacheKey);
+      verifiedRoblox = c;
+      return syncRobloxVerifyCard({
+        displayName: c.displayName,
+        username: c.username,
+        userId: c.id,
+        avatarUrl: c.avatarUrl,
+        statusText: c.id ? `User ID: ${c.id}` : c.statusText,
+        statusClass: c.id ? "ok" : "err",
+        verified: Boolean(c.id),
+      });
+    }
+
+    syncRobloxVerifyCard({ displayName: username, username, statusText: `Mengecek @${username}...` });
+
+    try {
+      const apiRes = await fetchWithTimeout(`/api/roblox?username=${encodeURIComponent(username)}`, {}, 4500);
+      if (seq !== robloxLookupSeq) return null;
+
+      if (apiRes.ok) {
+        const d = await apiRes.json();
+        if (d?.id) {
+          const obj = {
+            id: d.id,
+            username: d.username || username,
+            displayName: d.displayName || d.username || username,
+            avatarUrl: d.avatarUrl || DEFAULT_FACE_AVATAR,
+          };
+          verifiedRoblox = obj;
+          robloxCache.set(cacheKey, obj);
+          syncRobloxVerifyCard({
+            displayName: obj.displayName,
+            username: obj.username,
+            userId: obj.id,
+            avatarUrl: obj.avatarUrl,
+            statusText: `User ID: ${obj.id}`,
+            statusClass: "ok",
+            verified: true,
+          });
+          return obj;
+        }
+      } else if (apiRes.status === 404) {
+        const notFound = {
+          id: null,
+          username,
+          displayName: username,
+          avatarUrl: DEFAULT_FACE_AVATAR,
+          statusText: "Username tidak ditemukan (tetap bisa lanjut)",
+        };
+        verifiedRoblox = notFound;
+        robloxCache.set(cacheKey, notFound);
+        syncRobloxVerifyCard({ displayName: notFound.displayName, username: notFound.username, statusText: notFound.statusText, statusClass: "err", verified: false });
+        return notFound;
+      }
+    } catch (_) {}
+
+    const proxies = [
+      "https://users.roproxy.com/v1/usernames/users",
+      "https://corsproxy.io/?" + encodeURIComponent("https://users.roblox.com/v1/usernames/users"),
+    ];
+    let anyRequestOk = false;
+
+    for (const url of proxies) {
+      try {
+        const r = await fetchWithTimeout(
+          url,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ usernames: [username], excludeBannedUsers: false }),
+          },
+          4500,
+        );
+        if (!r.ok) continue;
+        anyRequestOk = true;
+
+        const data = await r.json();
+        const found = data?.data?.[0];
+        if (seq !== robloxLookupSeq) return null;
+
+        if (found?.id) {
+          let avatarUrl = DEFAULT_FACE_AVATAR;
+          try {
+            const tr = await fetchWithTimeout(
+              `https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${found.id}&size=150x150&format=Png&isCircular=false`,
+              {},
+              3500,
+            );
+            const img = tr.ok ? (await tr.json())?.data?.[0]?.imageUrl : null;
+            if (img) avatarUrl = img;
+          } catch (_) {}
+
+          const obj = { id: found.id, username: found.name, displayName: found.displayName || found.name, avatarUrl };
+          verifiedRoblox = obj;
+          robloxCache.set(cacheKey, obj);
+          syncRobloxVerifyCard({
+            displayName: obj.displayName,
+            username: obj.username,
+            userId: obj.id,
+            avatarUrl,
+            statusText: `User ID: ${obj.id}`,
+            statusClass: "ok",
+            verified: true,
+          });
+          return obj;
+        }
+        break;
+      } catch (_) {}
+    }
+
+    if (seq !== robloxLookupSeq) return null;
+    const statusText = anyRequestOk
+      ? "Username tidak ditemukan di Roblox (tetap bisa lanjut)"
+      : "Gagal cek otomatis / limit API (tetap bisa lanjut)";
+    const fb = { id: null, username, displayName: username, avatarUrl: DEFAULT_FACE_AVATAR, statusText };
+    verifiedRoblox = fb;
+    syncRobloxVerifyCard({ displayName: fb.displayName, username: fb.username, statusText: fb.statusText, statusClass: "err", verified: false });
+    return fb;
+  }
+
+  const robloxInputEl = document.getElementById("robloxUsername");
+  const sidebarRobloxEl = document.getElementById("sidebarRobloxInput");
+  const bindRobloxInput = (el, other) => {
+    el?.addEventListener("input", () => {
+      if (other) other.value = el.value;
+      clearTimeout(robloxLookupTimer);
+      robloxLookupTimer = setTimeout(() => lookupRobloxAccount(el.value), 450);
+    });
+  };
+  bindRobloxInput(robloxInputEl, sidebarRobloxEl);
+  bindRobloxInput(sidebarRobloxEl, robloxInputEl);
+
+  document.getElementById("sidebarCheckoutBtn")?.addEventListener("click", () => {
+    if (robloxInputEl && sidebarRobloxEl) robloxInputEl.value = sidebarRobloxEl.value;
+    document.getElementById("startCheckoutBtn")?.click();
+  });
+
+  function setProofUiVisibility(isQrisAuto) {
+    const proofInput = document.getElementById("paymentProofInput");
+    const proofWrap = proofInput?.closest(".auth-input-group");
+    const submitBtn = document.getElementById("submitProofBtn");
+    if (proofWrap) proofWrap.style.display = isQrisAuto ? "none" : "";
+    if (submitBtn) submitBtn.style.display = isQrisAuto ? "none" : "";
+  }
+
+  async function finalizeOrder(paidStatus = "PENDING") {
+    if (qrisOrderSaved || !mergedCheckout || !window.db) return;
+    qrisOrderSaved = true;
+    stopQrisWatchers();
+
+    const { collection, addDoc } = window.firebaseCollections;
+    const qrisMeta = dynamicQrisData?.payment_id
+      ? {
+          payment_id: dynamicQrisData.payment_id,
+          total_amount: dynamicQrisData.total_amount ?? mergedCheckout.total,
+          unique_code: dynamicQrisData.unique_code ?? 0,
+        }
+      : null;
+
+    await addDoc(collection(window.db, "orders"), {
+      ...mergedCheckout,
+      status: paidStatus,
+      paymentMethod: document.getElementById("paymentMethodSelect")?.value || "qris",
+      qris: qrisMeta,
+    });
+
+    mergedCart = [];
+    mergedCheckout = null;
+    dynamicQrisData = null;
+    verifiedRoblox = null;
+    renderCartMerged();
+    closeMergedModal();
+    renderMyOrdersMerged();
+    openMergedModal("myOrdersModal");
+    showThemeToast(
+      paidStatus === "DIPROSES"
+        ? "Pembayaran QRIS terdeteksi LUNAS otomatis!"
+        : "Pesanan masuk antrean!",
+    );
+  }
+
+  function startQrisWatchers(data) {
+    stopQrisWatchers();
+    qrisOrderSaved = false;
+
+    const expiresAtMs = data?.expires_at
+      ? Date.parse(data.expires_at)
+      : Date.now() + 30 * 60 * 1000;
+
+    const updateCountdown = () => {
+      const cdEl = document.getElementById("qrisCountdownText");
+      if (!cdEl) return;
+      const sisa = expiresAtMs - Date.now();
+      if (sisa <= 0) {
+        cdEl.textContent = "Waktu QRIS habis (30 menit). Silakan buat ulang.";
+        stopQrisWatchers();
+        return;
+      }
+      cdEl.textContent = `Sisa waktu bayar: ${formatRemainingMs(sisa)}`;
+    };
+
+    updateCountdown();
+    qrisCountdownTimer = setInterval(updateCountdown, 1000);
+
+    if (!data?.payment_id) return;
+
+    const checkOnce = async () => {
+      if (qrisOrderSaved || Date.now() >= expiresAtMs) return;
+      try {
+        const stRes = await fetch(
+          `/api/qris-status?payment_id=${encodeURIComponent(data.payment_id)}`,
+        );
+        const stData = await stRes.json();
+        const status = String(stData?.status || "").toUpperCase();
+        if (stRes.ok && status === "PAID") {
+          await finalizeOrder("DIPROSES");
+        } else if (status === "EXPIRED") {
+          stopQrisWatchers();
+          const cdEl = document.getElementById("qrisCountdownText");
+          if (cdEl) cdEl.textContent = "QRIS kedaluwarsa.";
+        }
+      } catch (_) {}
+    };
+
+    setTimeout(checkOnce, 4000);
+    qrisPollTimer = setInterval(checkOnce, 5000);
+  }
+
+  async function renderPaymentInfoMerged(method) {
+    stopQrisWatchers();
+    const box = document.getElementById("paymentInfoBox");
+    if (!box) return;
+    const text = PAYMENT_INFO_MERGED[method] || PAYMENT_INFO_MERGED.qris;
+
+    if (method !== "qris") {
+      dynamicQrisData = null;
+      setProofUiVisibility(false);
+      if (mergedCheckout) {
+        document.getElementById("modalTotalPay").textContent = `Total: ${rp(mergedCheckout.total)}`;
+      }
+      box.innerHTML = `<div>${escM(text)}</div>`;
+      return;
+    }
+
+    if (!mergedCheckout) {
+      setProofUiVisibility(false);
+      box.innerHTML = `<div>${escM(text)}</div><img src="${escM(assetUrl("qriss2.jpg"))}" alt="QRIS" class="merged-qris-img" />`;
+      return;
+    }
+
+    box.innerHTML = `<div>Membuat QRIS dinamis untuk <strong>${rp(mergedCheckout.total)}</strong>...</div>`;
+
+    try {
+      const res = await fetch("/api/qris-create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invoice: mergedCheckout.orderNo,
+          amount: Math.round(Number(mergedCheckout.total || 0)),
+          description: `Order ${mergedCheckout.orderNo} (${mergedCheckout.roblox})`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || (!data?.qr_string && !data?.qr_url)) {
+        throw new Error(data?.error || "QRIS dinamis gagal dibuat");
+      }
+
+      dynamicQrisData = data;
+      setProofUiVisibility(true);
+
+      const payTotal = Number(data.total_amount ?? mergedCheckout.total);
+      const adminFee = Number(data.unique_code || 0);
+      document.getElementById("modalTotalPay").textContent =
+        `Total Bayar: ${rp(payTotal)} (Biaya admin: ${rp(adminFee)})`;
+
+      box.innerHTML = `
+        <div style="text-align:center">
+          <div style="font-size:12.5px;margin-bottom:6px">Scan QRIS Dinamis • ID: <code>${escM(data.payment_id || "-")}</code></div>
+          <div id="qrisCountdownText" style="font-size:12.5px;font-weight:700;color:#4ade80;margin-bottom:8px">Sisa waktu bayar: 30:00</div>
+          <div id="dynamicQrCanvas" style="display:flex;justify-content:center;padding:8px;background:#fff;border-radius:12px;width:max-content;margin:0 auto"></div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">Transfer nominal pas: <strong>${rp(payTotal)}</strong> • Otomatis terdeteksi lunas</div>
+        </div>`;
+
+      const qrEl = document.getElementById("dynamicQrCanvas");
+      if (data.qr_url) {
+        qrEl.innerHTML = `<img src="${escM(data.qr_url)}" alt="QRIS Dinamis" class="merged-qris-img" style="margin:0" />`;
+      } else if (data.qr_string && typeof QRCode !== "undefined") {
+        new QRCode(qrEl, { text: data.qr_string, width: 210, height: 210 });
+      }
+
+      startQrisWatchers(data);
+    } catch (err) {
+      dynamicQrisData = null;
+      setProofUiVisibility(false);
+      box.innerHTML = `
+        <div style="color:#f87171;font-size:12px;margin-bottom:6px">QRIS otomatis gagal (${escM(err.message)}), pakai QRIS cadangan:</div>
+        <div>Scan QRIS (qriss2.jpg) dengan All E-Wallet / Bank.</div>
+        <img src="${escM(assetUrl("qriss2.jpg"))}" alt="QRIS" class="merged-qris-img" onerror="this.onerror=null;this.src='${escM(assetUrl("qriss.jpg"))}';" />`;
+    }
+  }
+
+  document.getElementById("startCheckoutBtn")?.addEventListener("click", async () => {
+    if (!currentUser) { closeMergedModal(); openAuthPage("login"); return showThemeToast("Login dulu sebelum checkout."); }
     if (!mergedCart.length) return showThemeToast("Keranjang masih kosong.");
-    const roblox = (document.getElementById("robloxUsername")?.value || document.getElementById("sidebarRobloxInput")?.value || "Guest").trim();
-    const subtotal = mergedCart.reduce((s, i) => s + i.price * i.qty, 0);
-    const total = Math.max(0, subtotal - appliedDiscount);
-    const orderNo = `FS${Date.now().toString().slice(-8)}`;
+    const roblox = (document.getElementById("robloxUsername")?.value || "").trim().replace(/^@+/, "");
+    if (!roblox) return showThemeToast("Isi username Roblox dulu.");
+    const acc = verifiedRoblox?.username?.toLowerCase() === roblox.toLowerCase() ? verifiedRoblox : await lookupRobloxAccount(roblox);
+    const now = new Date();
+    const orderNo = `FS${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}${Math.floor(1000 + Math.random() * 9000)}`;
+    dynamicQrisData = null;
+    qrisOrderSaved = false;
     mergedCheckout = {
       orderNo,
       buyer: currentUser.name,
       email: currentUser.email,
-      roblox,
-      robloxAvatar: currentUser.avatar || DEFAULT_FACE_AVATAR,
-      items: mergedCart.map(({ name, qty, price, image, rbxAmount }) => ({ name, qty, price, image, rbxAmount: rbxAmount || 0 })),
-      subtotal,
-      discount: appliedDiscount,
-      total,
+      roblox: acc.username,
+      robloxId: acc.id,
+      robloxAvatar: acc.avatarUrl,
+      items: mergedCart.map(({ name, qty, price, image, rbxAmount, gameName }) => ({ name, qty, price, image, rbxAmount: rbxAmount || 0, gameName })),
+      total: mergedCart.reduce((s, i) => s + i.price * i.qty, 0),
       createdAt: Date.now(),
-      status: "MENUNGGU_BAYAR",
+      status: "PENDING",
+      adminNote: "",
     };
-    if (window.db && window.firebaseCollections) {
-      const ref = await window.firebaseCollections.addDoc(window.firebaseCollections.collection(window.db, "orders"), mergedCheckout);
-      mergedCheckout.firestoreId = ref.id;
-    }
-    await notifyTelegramOrder(mergedCheckout, "PESANAN MASUK");
     document.getElementById("modalOrderNo").textContent = orderNo;
-    document.getElementById("modalTotalPay").textContent = `Total: ${rp(total)}`;
-    document.getElementById("paymentInfoBox").innerHTML = `<div>${escM(PAYMENT_INFO_MERGED.qris)}</div><img src="qriss2.jpg" class="merged-qris-img" />`;
+    document.getElementById("modalTotalPay").textContent = `Total: ${rp(mergedCheckout.total)}`;
     openMergedModal("paymentModal");
-  }
-  document.getElementById("sidebarCheckoutBtn")?.addEventListener("click", handleCheckout);
-  document.getElementById("modalCheckoutBtn")?.addEventListener("click", handleCheckout);
+    await renderPaymentInfoMerged(document.getElementById("paymentMethodSelect")?.value || "qris");
+  });
+
+  document.getElementById("paymentMethodSelect")?.addEventListener("change", (e) => renderPaymentInfoMerged(e.target.value));
 
   document.getElementById("submitProofBtn")?.addEventListener("click", async () => {
-    if (!mergedCheckout) return;
-    if (window.db && window.firebaseCollections && mergedCheckout.firestoreId) {
-      await window.firebaseCollections.updateDoc(window.firebaseCollections.doc(window.db, "orders", mergedCheckout.firestoreId), { status: "PENDING" });
+    if (!mergedCheckout || !window.db) return;
+
+    let finalStatus = mergedCheckout.status || "PENDING";
+    if (dynamicQrisData?.payment_id) {
+      try {
+        const stRes = await fetch(`/api/qris-status?payment_id=${encodeURIComponent(dynamicQrisData.payment_id)}`);
+        const stData = await stRes.json();
+        if (stRes.ok && String(stData?.status || "").toUpperCase() === "PAID") {
+          finalStatus = "DIPROSES";
+        }
+      } catch (_) {}
     }
-    await notifyTelegramOrder({ ...mergedCheckout, status: "PENDING" }, "KONFIRMASI BAYAR");
-    mergedCart = [];
-    appliedDiscount = 0;
-    appliedVoucherId = "";
-    renderCartMerged();
-    closeMergedModal();
-    showThemeToast("Konfirmasi terkirim, admin & Telegram sudah dinotif!");
+
+    await finalizeOrder(finalStatus);
+  });
+
+  // RIWAYAT BUYER
+  function renderMyOrdersMerged() {
+    const box = document.getElementById("myOrdersList");
+    if (!box) return;
+    if (!currentUser?.email) return (box.innerHTML = "<p>Silakan login dulu untuk melihat riwayat pesanan.</p>");
+    const mine = mergedOrders.filter((o) => (o.email || "").toLowerCase() === currentUser.email.toLowerCase());
+    box.innerHTML = mine.length
+      ? mine.map((o) => `
+          <div class="merged-order-item">
+            <div style="display:flex;justify-content:space-between;"><strong>${escM(o.orderNo)}</strong><span style="color:var(--accent-red);font-weight:700">${escM(o.status)}</span></div>
+            <div>Roblox: <code>${escM(o.roblox)}</code> • Total: <strong>${rp(o.total || 0)}</strong></div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">${(o.items || []).map((i) => `${escM(i.name)} x${i.qty}`).join(", ")}</div>
+            ${o.adminNote ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(34,197,94,0.12);color:#4ade80;font-size:12px">Catatan Admin: ${escM(o.adminNote)}</div>` : ""}
+          </div>`).join("")
+      : "<p>Belum ada pesanan untuk akun ini.</p>";
+  }
+
+  // PANEL ADMIN
+  function renderAdminMerged() {
+    const summaryBox = document.getElementById("adminSummary");
+    const box = document.getElementById("adminOrderList");
+    if (!box) return;
+
+    const searchQ = (document.getElementById("adminSearchInput")?.value || "").trim().toLowerCase();
+    const filterSt = document.getElementById("adminFilter")?.value || "ALL";
+
+    if (summaryBox) {
+      const totalAll = mergedOrders.length;
+      const doneCnt = getCompletedOrders().length;
+      const procCnt = mergedOrders.filter((o) => String(o.status || "").toUpperCase() === "DIPROSES").length;
+      const pendCnt = mergedOrders.filter((o) => String(o.status || "").toUpperCase() === "PENDING").length;
+      summaryBox.innerHTML = `
+        <div class="merged-order-item" style="margin:0;padding:8px"><strong>${totalAll}</strong><div style="font-size:11px;color:var(--text-muted)">Total</div></div>
+        <div class="merged-order-item" style="margin:0;padding:8px"><strong>${pendCnt}</strong><div style="font-size:11px;color:var(--text-muted)">Pending</div></div>
+        <div class="merged-order-item" style="margin:0;padding:8px"><strong>${procCnt}</strong><div style="font-size:11px;color:var(--text-muted)">Diproses</div></div>
+        <div class="merged-order-item" style="margin:0;padding:8px"><strong>${doneCnt}</strong><div style="font-size:11px;color:var(--text-muted)">Selesai</div></div>`;
+    }
+
+    const filtered = mergedOrders.filter((o) => {
+      const matchSt = filterSt === "ALL" || String(o.status || "").toUpperCase() === filterSt;
+      const hay = `${o.orderNo || ""} ${o.email || ""} ${o.roblox || ""} ${o.buyer || ""}`.toLowerCase();
+      return matchSt && (!searchQ || hay.includes(searchQ));
+    });
+
+    box.innerHTML = filtered.length
+      ? filtered.map((o) => {
+          const itemsList = Array.isArray(o.items) && o.items.length
+            ? o.items.map((i) => {
+                const name = typeof i === "string" ? i : i?.name || "Item";
+                const qty = typeof i === "string" ? 1 : Number(i?.qty) || 1;
+                const game = typeof i === "object" && i?.gameName ? ` (${i.gameName})` : "";
+                return `<li>${escM(name)}${escM(game)} <strong>x${qty}</strong></li>`;
+              }).join("")
+            : "<li>Detail item tidak tercatat</li>";
+
+          const payMethod = escM((o.paymentMethod || "-").toUpperCase());
+          const qrisId = o.qris?.payment_id ? ` • QRIS: <code>${escM(o.qris.payment_id)}</code>` : "";
+
+          return `
+            <div class="merged-order-item">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <strong>${escM(o.orderNo)}</strong>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span>${escM(o.status)}</span>
+                  <button type="button" class="admin-delete-btn" data-adm-del="${escM(o.id)}"><i class="fa-solid fa-trash"></i> Hapus</button>
+                </div>
+              </div>
+              <small>${escM(o.buyer || "-")} • Roblox: ${escM(o.roblox || "-")} • ${rp(o.total || 0)} • ${payMethod}${qrisId}</small>
+              <ul style="margin:6px 0 8px 18px;font-size:12.5px;line-height:1.45">${itemsList}</ul>
+              <input type="text" class="admin-note-input" id="admNote-${escM(o.id)}" value="${escM(o.adminNote || "")}" placeholder="Tulis catatan admin untuk buyer (misal: sudah di-gift / cek invite)..." />
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                ${STATUSES_MERGED.map((st) => `<button type="button" class="lang-toggle" data-adm-id="${escM(o.id)}" data-adm-st="${st}">${st}</button>`).join("")}
+              </div>
+            </div>`;
+        }).join("")
+      : "<p>Belum ada pesanan.</p>";
+  }
+
+  document.getElementById("adminSearchInput")?.addEventListener("input", renderAdminMerged);
+  document.getElementById("adminFilter")?.addEventListener("change", renderAdminMerged);
+
+  document.getElementById("adminOrderList")?.addEventListener("click", async (e) => {
+    if (!window.db) return;
+    const { doc, updateDoc, deleteDoc } = window.firebaseCollections;
+
+    const delBtn = e.target.closest("[data-adm-del]");
+    if (delBtn) {
+      if (!confirm("Hapus pesanan ini secara permanen?")) return;
+      await deleteDoc(doc(window.db, "orders", delBtn.dataset.admDel));
+      showThemeToast("Pesanan dihapus.");
+      return;
+    }
+
+    const btn = e.target.closest("[data-adm-id]");
+    if (!btn) return;
+    const id = btn.dataset.admId;
+    const status = btn.dataset.admSt;
+    const note = document.getElementById(`admNote-${id}`)?.value || "";
+    await updateDoc(doc(window.db, "orders", id), { status, adminNote: note });
+    showThemeToast(`Order diupdate ke ${status}`);
+  });
+
+  function renderAdminPendingUsers() {
+    const box = document.getElementById("adminPendingUsersList");
+    if (!box) return;
+    if (!pendingUsersMerged.length) return (box.innerHTML = "<p>Tidak ada akun menunggu verifikasi.</p>");
+    box.innerHTML = pendingUsersMerged.map((u, idx) => `
+      <div class="merged-order-item">
+        <strong>${escM(u.name)}</strong> (@${escM(u.username)}) — ${escM(u.email)}
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button type="button" class="lang-toggle" data-approve-user="${idx}">✅ Verifikasi</button>
+          <button type="button" class="lang-toggle" data-reject-user="${idx}">❌ Tolak</button>
+        </div>
+      </div>`).join("");
+  }
+
+  document.getElementById("adminPendingUsersList")?.addEventListener("click", async (e) => {
+    const appBtn = e.target.closest("[data-approve-user]");
+    const rejBtn = e.target.closest("[data-reject-user]");
+    const idx = appBtn ? Number(appBtn.dataset.approveUser) : rejBtn ? Number(rejBtn.dataset.rejectUser) : -1;
+    if (idx < 0 || !pendingUsersMerged[idx]) return;
+    const target = pendingUsersMerged[idx];
+    if (appBtn) {
+      const users = getRegisteredUsers();
+      if (!users.some((x) => x.email.toLowerCase() === target.email.toLowerCase())) {
+        users.push({ name: target.name, username: target.username, email: target.email, phone: target.phone, password: target.password });
+        localStorage.setItem("fawzyy_registered_users", JSON.stringify(users));
+      }
+    }
+    if (window.db && window.firebaseCollections && target.docId) {
+      const { doc, deleteDoc } = window.firebaseCollections;
+      await deleteDoc(doc(window.db, "pending_users", target.docId)).catch(() => {});
+    }
+    pendingUsersMerged.splice(idx, 1);
+    savePendingUsers(pendingUsersMerged);
+    renderAdminPendingUsers();
+    showThemeToast(appBtn ? `Akun ${target.email} diverifikasi!` : `Akun ${target.email} ditolak.`);
   });
 
   document.getElementById("searchInvoiceBtn")?.addEventListener("click", () => {
     const code = (document.getElementById("searchInvoiceInput")?.value || "").trim().toUpperCase();
     const found = mergedOrders.find((o) => (o.orderNo || "").toUpperCase() === code);
-    document.getElementById("searchInvoiceResult").innerHTML = found
-      ? `<div class="merged-order-item"><strong>${escM(found.orderNo)}</strong> — ${escM(found.status)} • ${rp(found.total || 0)}</div>`
+    const res = document.getElementById("searchInvoiceResult");
+    res.innerHTML = found
+      ? `<div class="merged-order-item"><strong>${escM(found.orderNo)}</strong> — ${escM(found.status)}<br>Total: ${rp(found.total || 0)}${found.adminNote ? `<br><small style="color:#4ade80">Catatan Admin: ${escM(found.adminNote)}</small>` : ""}</div>`
       : "<p>ID FS tidak ditemukan.</p>";
   });
 
-  function renderMyOrdersMerged() {
-    const box = document.getElementById("myOrdersList");
-    if (!box || !currentUser?.email) return;
-    const mine = mergedOrders.filter((o) => (o.email || "").toLowerCase() === currentUser.email.toLowerCase());
-    box.innerHTML = mine.length ? mine.map((o) => `<div class="merged-order-item"><strong>${escM(o.orderNo)}</strong> — ${escM(o.status)} • ${rp(o.total || 0)}</div>`).join("") : "<p>Belum ada pesanan.</p>";
-  }
-
-  function renderAdminMerged() {
-    const box = document.getElementById("adminOrderList");
-    if (!box) return;
-    box.innerHTML = mergedOrders.map((o) => `
-      <div class="merged-order-item">
-        <strong>${escM(o.orderNo)}</strong> — <span style="color:#4ade80">${escM(o.status)}</span> (${rp(o.total || 0)})
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-          ${STATUSES_MERGED.map((st) => `<button type="button" class="lang-toggle" data-adm-id="${escM(o.id)}" data-adm-st="${st}">${st}</button>`).join("")}
-        </div>
-      </div>`).join("");
-  }
-
-  document.getElementById("adminOrderList")?.addEventListener("click", async (e) => {
-    const btn = e.target.closest("[data-adm-id]");
-    if (!btn || !window.db) return;
-    const id = btn.dataset.admId;
-    const status = btn.dataset.admSt;
-    const order = mergedOrders.find((o) => o.id === id);
-    const { doc, updateDoc } = window.firebaseCollections;
-    await updateDoc(doc(window.db, "orders", id), { status });
-    if (status === "SELESAI" && order?.email && !order.coinRewarded) {
-      const reward = Math.max(10, Math.round((Number(order.total) || 0) * COIN_REWARD_RATE));
-      await setUserCoins(order.email, getUserCoins(order.email) + reward);
-      await updateDoc(doc(window.db, "orders", id), { coinRewarded: true });
-      showThemeToast(`Order SELESAI! Buyer dapat +${reward} FC`);
-    }
-  });
-
+  // ULASAN
   function renderReviewsMerged() {
     const list = document.getElementById("reviewsList");
     if (!list) return;
-    list.innerHTML = reviewsData.length ? reviewsData.map((r) => `<div class="merged-order-item"><strong>${escM(r.name)}</strong> ${"⭐".repeat(Number(r.rating) || 5)}<p style="margin-top:4px">${escM(r.text)}</p></div>`).join("") : `<div class="tx-empty-state">Belum ada ulasan pembeli.</div>`;
+    list.innerHTML = reviewsData.length
+      ? reviewsData.map((r) => `
+          <div class="merged-order-item">
+            <div style="display:flex;justify-content:space-between;"><strong>${escM(r.name)}</strong><span>${"⭐".repeat(Number(r.rating) || 5)}</span></div>
+            <p style="margin-top:6px;">${escM(r.text)}</p>
+          </div>`).join("")
+      : `<div class="tx-empty-state">Belum ada ulasan pembeli.</div>`;
   }
 
   document.getElementById("submitReviewBtn")?.addEventListener("click", () => {
-    if (!currentUser) return openAuthPage("login");
+    if (!currentUser) { openAuthPage("login"); return showThemeToast("Login dulu untuk menulis ulasan."); }
     const text = (document.getElementById("reviewText")?.value || "").trim();
-    if (!text) return showThemeToast("Tulis ulasan dulu.");
-    reviewsData.unshift({ name: currentUser.name, rating: Number(document.getElementById("reviewRating")?.value || 5), text });
+    const rating = Number(document.getElementById("reviewRating")?.value || 5);
+    if (!text) return showThemeToast("Tulis ulasan dulu ya.");
+    reviewsData.unshift({ name: currentUser.name, rating, text });
     localStorage.setItem("fawzyy_reviews", JSON.stringify(reviewsData));
     document.getElementById("reviewText").value = "";
     renderReviewsMerged();
     renderStatsAndTx();
+    showThemeToast("Ulasan tersimpan!");
   });
 
+  // FIRESTORE REAL-TIME
   function initFirestoreListeners() {
     if (!window.db || !window.firebaseCollections) return;
     const { collection, onSnapshot } = window.firebaseCollections;
@@ -1002,6 +1414,13 @@ document.addEventListener("DOMContentLoaded", () => {
       renderAdminMerged();
       renderStatsAndTx();
     });
+    onSnapshot(collection(window.db, "pending_users"), (snap) => {
+      const remote = snap.docs.map((d) => ({ docId: d.id, ...d.data() }));
+      const localOnly = pendingUsersMerged.filter((l) => !remote.some((r) => r.email === l.email));
+      pendingUsersMerged = [...remote, ...localOnly].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      savePendingUsers(pendingUsersMerged);
+      renderAdminPendingUsers();
+    });
   }
 
   window.addEventListener("firebase-ready", initFirestoreListeners);
@@ -1010,5 +1429,6 @@ document.addEventListener("DOMContentLoaded", () => {
   renderGameList();
   renderCartMerged();
   renderReviewsMerged();
+  renderAdminPendingUsers();
   renderStatsAndTx();
 });
