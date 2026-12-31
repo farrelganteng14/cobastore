@@ -7,6 +7,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const DISCORD_CLIENT_ID = "1572462788977369108";
   const ASSET_BASE = "";
 
+  // Isi kalau ada angka RBX historis di luar Firestore (kalau di Firestore sudah ada semua, biarkan 0)
+  const BASE_RBX_OFFSET = 0;
+
   const COIN_REWARD_RATE = 0.01;
   const COIN_VOUCHERS = [
     { id: "disc-5k", title: "Diskon Rp5.000", cost: 100, discount: 5000 },
@@ -242,6 +245,17 @@ document.addEventListener("DOMContentLoaded", () => {
     if (totalSpent >= 1000000) return { label: "Crazy Rich", cls: "tier-rich" };
     if (totalSpent >= 250000) return { label: "Sultan", cls: "tier-sultan" };
     return { label: "Langganan", cls: "tier-reg" };
+  }
+
+  function extractItemRbx(item) {
+    const direct = Number(item?.rbxAmount || item?.rbx || item?.robux || 0);
+    if (direct > 0) return direct;
+    const name = String(item?.name || item?.title || "");
+    if (!/\b(robux|rbx)\b/i.test(name)) return 0;
+    const match = name.match(/(\d[\d.,]*)/);
+    if (!match) return 0;
+    const parsed = Number(match[1].replace(/[.,]/g, ""));
+    return Number.isFinite(parsed) ? parsed : 0;
   }
 
   const themeToast = document.getElementById("themeToast");
@@ -712,10 +726,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderStatsAndTx() {
     const dict = i18nDict[currentLang];
     const doneOrders = mergedOrders.filter((o) => String(o.status || "").toUpperCase() === "SELESAI");
-    const totalRbx = doneOrders.reduce((sum, o) => {
-      const items = Array.isArray(o.items) ? o.items : [];
-      return sum + items.reduce((s, it) => s + (Number(it.rbxAmount || 0) * (Number(it.qty) || 1)), 0);
-    }, 0);
+    const totalRbx =
+      BASE_RBX_OFFSET +
+      doneOrders.reduce((sum, o) => {
+        const items = Array.isArray(o.items) ? o.items : [];
+        return sum + items.reduce((s, it) => s + extractItemRbx(it) * (Number(it.qty) || 1), 0);
+      }, 0);
     const avgRating = reviewsData.length ? reviewsData.reduce((s, r) => s + (Number(r.rating) || 5), 0) / reviewsData.length : 0;
 
     document.getElementById("statRbxValue").textContent = totalRbx.toLocaleString("id-ID");
