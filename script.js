@@ -186,6 +186,13 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   ];
 
+  const RANK_TIERS = [
+    { name: "Pemula", minSpend: 0, discount: 0, badge: "Bronze" },
+    { name: "Langganan", minSpend: 100000, discount: 2, badge: "Silver" },
+    { name: "Juragan", minSpend: 500000, discount: 5, badge: "Gold" },
+    { name: "Sultan", minSpend: 1500000, discount: 8, badge: "VIP" },
+  ];
+
   const STATUSES_MERGED = ["MENUNGGU_KONFIRMASI", "PENDING", "DIPROSES", "SIAP DIAMBIL", "SELESAI"];
   const PAYMENT_INFO_MERGED = {
     qris: "Scan QRIS Dinamis. Setelah bayar, klik 'Saya Sudah Bayar' agar masuk ke panel admin untuk dikonfirmasi.",
@@ -198,6 +205,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const SESSION_DURATION_MS = 6 * 60 * 60 * 1000;
   const PENDING_USERS_KEY = "fawzyy_pending_users_v1";
+  const USER_META_KEY = "fawzyy_user_meta_v1";
 
   let currentLang = localStorage.getItem("fawzyy_lang") || "id";
   let mergedOrders = [];
@@ -260,6 +268,32 @@ document.addEventListener("DOMContentLoaded", () => {
   function savePendingUsers(list) {
     localStorage.setItem(PENDING_USERS_KEY, JSON.stringify(list));
   }
+  function getUserMetaMap() {
+    try { return JSON.parse(localStorage.getItem(USER_META_KEY)) || {}; } catch (_) { return {}; }
+  }
+  function saveUserMetaMap(map) {
+    localStorage.setItem(USER_META_KEY, JSON.stringify(map));
+  }
+  function getCurrentUserMeta() {
+    if (!currentUser?.email) return { wa: "", publicName: true, coins: 0, coinLogs: [], devices: [] };
+    const map = getUserMetaMap();
+    const key = currentUser.email.toLowerCase();
+    return map[key] || { wa: "", publicName: true, coins: 0, coinLogs: [], devices: [] };
+  }
+  function recordCurrentDevice() {
+    if (!currentUser?.email) return;
+    const map = getUserMetaMap();
+    const key = currentUser.email.toLowerCase();
+    const meta = map[key] || { wa: "", publicName: true, coins: 0, coinLogs: [], devices: [] };
+    const label = `${navigator.platform || "Device"} • ${navigator.userAgent.includes("Chrome") ? "Chrome" : "Browser"}`;
+    const existing = meta.devices.find((d) => d.label === label);
+    if (existing) existing.lastSeen = Date.now();
+    else meta.devices.unshift({ id: `${Date.now()}`, label, lastSeen: Date.now() });
+    meta.devices = meta.devices.slice(0, 6);
+    map[key] = meta;
+    saveUserMetaMap(map);
+  }
+
   function checkUserSession() {
     const raw = localStorage.getItem("fawzyy_user_session");
     if (!raw) return null;
@@ -276,7 +310,6 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentUser = checkUserSession();
   let pendingUsersMerged = getPendingUsers();
 
-  // TELEGRAM NOTIFY HELPER
   async function notifyTelegram(text) {
     try {
       await fetch("/api/telegram-notify", {
@@ -331,6 +364,115 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  function closeAccountDropdowns() {
+    document.querySelectorAll(".account-dropdown-panel.open").forEach((p) => p.classList.remove("open"));
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".account-menu-wrap")) closeAccountDropdowns();
+  });
+
+  function getUserRankInfo() {
+    const doneOrders = getCompletedOrders();
+    const mine = currentUser?.email
+      ? doneOrders.filter((o) => (o.email || "").toLowerCase() === currentUser.email.toLowerCase())
+      : [];
+    const totalSpend = mine.reduce((s, o) => s + (Number(o.total) || 0), 0);
+    let current = RANK_TIERS[0];
+    let next = RANK_TIERS[1] || null;
+    for (let i = 0; i < RANK_TIERS.length; i++) {
+      if (totalSpend >= RANK_TIERS[i].minSpend) {
+        current = RANK_TIERS[i];
+        next = RANK_TIERS[i + 1] || null;
+      }
+    }
+    const pct = next
+      ? Math.min(100, Math.max(0, Math.round(((totalSpend - current.minSpend) / (next.minSpend - current.minSpend)) * 100)))
+      : 100;
+    return { doneCount: mine.length, totalSpend, current, next, pct };
+  }
+
+  function renderAccountModal(tab = "profile") {
+    if (!currentUser) return;
+    const meta = getCurrentUserMeta();
+    const rank = getUserRankInfo();
+    const initial = (currentUser.name || "F").charAt(0).toUpperCase();
+
+    document.querySelectorAll("#accountTabs [data-acc-tab]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.accTab === tab);
+    });
+    document.getElementById("accTabProfile").style.display = tab === "profile" ? "block" : "none";
+    document.getElementById("accTabSettings").style.display = tab === "settings" ? "block" : "none";
+    document.getElementById("accTabDevices").style.display = tab === "devices" ? "block" : "none";
+    document.getElementById("accTabCoins").style.display = tab === "coins" ? "block" : "none";
+
+    document.getElementById("accAvatarBadge").textContent = initial;
+    document.getElementById("accDisplayName").textContent = currentUser.name;
+    document.getElementById("accRankBadge").textContent = `${rank.current.name} • ${rank.current.badge}`;
+    document.getElementById("accEmailText").textContent = currentUser.email;
+    document.getElementById("accTotalSpend").textContent = rp(rank.totalSpend);
+    document.getElementById("accDoneOrders").textContent = String(rank.doneCount);
+    document.getElementById("accRankProgressText").textContent = rank.next
+      ? `Menuju ${rank.next.name} (${rp(rank.next.minSpend)})`
+      : "Rank tertinggi tercapai";
+    document.getElementById("accRankPct").textContent = `${rank.pct}%`;
+    document.getElementById("accRankBar").style.width = `${rank.pct}%`;
+
+    const achievements = [
+      { label: "Order Pertama", ok: rank.doneCount >= 1 },
+      { label: "5 Order Selesai", ok: rank.doneCount >= 5 },
+      { label: "Member Aktif", ok: rank.totalSpend >= 100000 },
+      { label: "Reviewer", ok: reviewsData.some((r) => (r.name || "").toLowerCase() === (currentUser.name || "").toLowerCase()) },
+    ];
+    document.getElementById("accAchievements").innerHTML = achievements
+      .map(
+        (a) =>
+          `<div class="achievement-chip ${a.ok ? "unlocked" : ""}"><strong>${a.ok ? "✅" : "🔒"} ${escM(a.label)}</strong></div>`,
+      )
+      .join("");
+
+    document.getElementById("accEditName").value = currentUser.name || "";
+    document.getElementById("accEditWa").value = meta.wa || "";
+    document.getElementById("accPublicNameToggle").checked = meta.publicName !== false;
+
+    const devices = meta.devices || [];
+    document.getElementById("accDevicesList").innerHTML = devices.length
+      ? devices
+          .map(
+            (d) =>
+              `<div class="device-row"><div><strong>${escM(d.label)}</strong><div style="font-size:11px;color:var(--text-muted)">Aktif: ${new Date(d.lastSeen).toLocaleString("id-ID")}</div></div><span class="live-badge">SESI</span></div>`,
+          )
+          .join("")
+      : `<div class="device-row"><span>Sesi browser saat ini</span></div>`;
+
+    document.getElementById("accCoinBalance").textContent = `${Number(meta.coins || 0).toLocaleString("id-ID")} Koin`;
+    const logs = meta.coinLogs || [];
+    document.getElementById("accCoinHistory").innerHTML = logs.length
+      ? logs
+          .map(
+            (l) =>
+              `<div class="merged-order-item"><strong>${escM(l.title)}</strong><div style="font-size:11px;color:var(--text-muted)">${new Date(l.time).toLocaleString("id-ID")}</div></div>`,
+          )
+          .join("")
+      : `<div class="merged-order-item" style="color:var(--text-muted)">Belum ada riwayat koin.</div>`;
+  }
+
+  function renderMembershipModal() {
+    const rank = getUserRankInfo();
+    const box = document.getElementById("membershipTierList");
+    if (!box) return;
+    box.innerHTML = RANK_TIERS.map((t) => {
+      const unlocked = rank.totalSpend >= t.minSpend;
+      return `
+        <div class="merged-order-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <div>
+            <strong>${escM(t.name)}</strong> <span class="live-badge">${escM(t.badge)}</span>
+            <div style="font-size:12px;color:var(--text-muted)">Minimal belanja: ${rp(t.minSpend)} • Estimasi benefit: ${t.discount}%</div>
+          </div>
+          <span style="font-size:12px;font-weight:700;color:${unlocked ? "#4ade80" : "var(--text-dim)"}">${unlocked ? "AKTIF" : "TERKUNCI"}</span>
+        </div>`;
+    }).join("");
+  }
+
   function bindAuthActionListeners() {
     document.querySelectorAll("#navLoginBtn, #drawerLoginBtn").forEach((b) => {
       b.onclick = () => openAuthPage("login");
@@ -338,14 +480,46 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("#navRegisterBtn, #drawerRegisterBtn").forEach((b) => {
       b.onclick = () => openAuthPage("register");
     });
+    document.querySelectorAll('[data-auth-trigger]').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const panel = b.closest(".account-menu-wrap")?.querySelector(".account-dropdown-panel");
+        const isOpen = panel?.classList.contains("open");
+        closeAccountDropdowns();
+        if (panel && !isOpen) panel.classList.add("open");
+      };
+    });
+    document.querySelectorAll('[data-auth-action="account"]').forEach((b) => {
+      b.onclick = () => {
+        closeAccountDropdowns();
+        renderAccountModal("profile");
+        openMergedModal("accountModal");
+      };
+    });
+    document.querySelectorAll('[data-auth-action="settings"]').forEach((b) => {
+      b.onclick = () => {
+        closeAccountDropdowns();
+        renderAccountModal("settings");
+        openMergedModal("accountModal");
+      };
+    });
+    document.querySelectorAll('[data-auth-action="coins"]').forEach((b) => {
+      b.onclick = () => {
+        closeAccountDropdowns();
+        renderAccountModal("coins");
+        openMergedModal("accountModal");
+      };
+    });
     document.querySelectorAll('[data-auth-action="orders"]').forEach((b) => {
       b.onclick = () => {
+        closeAccountDropdowns();
         renderMyOrdersMerged();
         openMergedModal("myOrdersModal");
       };
     });
     document.querySelectorAll('[data-auth-action="admin"]').forEach((b) => {
       b.onclick = () => {
+        closeAccountDropdowns();
         renderAdminMerged();
         renderAdminPendingUsers();
         openMergedModal("adminModal");
@@ -353,6 +527,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     document.querySelectorAll('[data-auth-action="logout"]').forEach((b) => {
       b.onclick = () => {
+        closeAccountDropdowns();
         localStorage.removeItem("fawzyy_user_session");
         currentUser = null;
         renderNavbarAuth();
@@ -369,17 +544,35 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!authNavActions) return;
 
     if (currentUser) {
+      recordCurrentDevice();
+      const meta = getCurrentUserMeta();
+      const rank = getUserRankInfo();
       if (reviewNameEl) reviewNameEl.value = currentUser.name;
       const isAdminUser = (currentUser.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
-      const pillHtml = `
-        <div class="user-profile-pill">
-          <span>${escM(currentUser.name)}</span>
-          <button type="button" data-auth-action="orders" style="background:transparent;border:none;color:var(--accent-red);font-weight:700;cursor:pointer;font-size:11.5px;">Riwayat</button>
-          ${isAdminUser ? `<button type="button" data-auth-action="admin" style="background:transparent;border:none;color:#22c55e;font-weight:700;cursor:pointer;font-size:11.5px;">Admin</button>` : ""}
-          <button type="button" data-auth-action="logout" style="background:transparent;border:none;color:var(--text-muted);cursor:pointer;" title="Keluar"><i class="fa-solid fa-right-from-bracket"></i></button>
+      const initial = (currentUser.name || "F").charAt(0).toUpperCase();
+
+      const menuHtml = `
+        <div class="account-menu-wrap">
+          <button type="button" class="account-trigger-btn" data-auth-trigger>
+            <span class="account-avatar-dot">${escM(initial)}</span>
+            <span>${escM(currentUser.name)}</span>
+            <i class="fa-solid fa-chevron-down" style="font-size:10px"></i>
+          </button>
+          <div class="account-dropdown-panel">
+            <div class="account-dropdown-header">
+              <div class="account-dropdown-name">${escM(currentUser.name)}</div>
+              <div class="account-dropdown-email">${escM(currentUser.email)} • ${escM(rank.current.name)}</div>
+            </div>
+            <button type="button" class="account-dropdown-item" data-auth-action="coins"><i class="fa-solid fa-coins"></i> Koin: ${Number(meta.coins || 0).toLocaleString("id-ID")}</button>
+            <button type="button" class="account-dropdown-item" data-auth-action="orders"><i class="fa-solid fa-receipt"></i> Pesanan Saya</button>
+            <button type="button" class="account-dropdown-item" data-auth-action="account"><i class="fa-solid fa-user"></i> Profil &amp; Rank</button>
+            <button type="button" class="account-dropdown-item" data-auth-action="settings"><i class="fa-solid fa-gear"></i> Pengaturan</button>
+            ${isAdminUser ? `<button type="button" class="account-dropdown-item" data-auth-action="admin" style="color:#22c55e;font-weight:700"><i class="fa-solid fa-shield-halved"></i> Panel Admin</button>` : ""}
+            <button type="button" class="account-dropdown-item danger" data-auth-action="logout"><i class="fa-solid fa-right-from-bracket"></i> Keluar</button>
+          </div>
         </div>`;
-      authNavActions.innerHTML = pillHtml;
-      if (drawerAuthActions) drawerAuthActions.innerHTML = pillHtml;
+      authNavActions.innerHTML = menuHtml;
+      if (drawerAuthActions) drawerAuthActions.innerHTML = menuHtml;
     } else {
       if (reviewNameEl) reviewNameEl.value = "";
       const html = `<button type="button" class="btn-login" id="navLoginBtn">${dict.btn_login}</button><button type="button" class="btn-register" id="navRegisterBtn">${dict.btn_register}</button>`;
@@ -388,6 +581,55 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     bindAuthActionListeners();
   }
+
+  document.getElementById("accountTabs")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-acc-tab]");
+    if (btn) renderAccountModal(btn.dataset.accTab);
+  });
+
+  document.getElementById("saveAccountSettingsBtn")?.addEventListener("click", () => {
+    if (!currentUser?.email) return;
+    const newName = (document.getElementById("accEditName")?.value || "").trim();
+    const newWa = (document.getElementById("accEditWa")?.value || "").trim();
+    const publicName = Boolean(document.getElementById("accPublicNameToggle")?.checked);
+    if (newName) {
+      currentUser.name = newName;
+      localStorage.setItem("fawzyy_user_session", JSON.stringify(currentUser));
+    }
+    const map = getUserMetaMap();
+    const key = currentUser.email.toLowerCase();
+    const prev = map[key] || { coins: 0, coinLogs: [], devices: [] };
+    map[key] = { ...prev, wa: newWa, publicName };
+    saveUserMetaMap(map);
+    renderNavbarAuth();
+    renderAccountModal("settings");
+    showThemeToast("Pengaturan akun tersimpan!");
+  });
+
+  document.getElementById("logoutAllDevicesBtn")?.addEventListener("click", () => {
+    localStorage.removeItem("fawzyy_user_session");
+    currentUser = null;
+    closeMergedModal();
+    renderNavbarAuth();
+    showThemeToast("Sesi perangkat ini telah dikeluarin.");
+  });
+
+  document.getElementById("accClaimDemoCoinBtn")?.addEventListener("click", () => {
+    window.open(
+      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Halo Admin, mau tanya info top up koin untuk akun ${currentUser?.email || "-"}`)}`,
+      "_blank",
+    );
+  });
+
+  document.getElementById("joinGiveawayBtn")?.addEventListener("click", () => {
+    if (!currentUser) {
+      closeMergedModal();
+      openAuthPage("login");
+      return showThemeToast("Login dulu untuk mencatat minat giveaway.");
+    }
+    notifyTelegram(`🎁 *Minat Giveaway*\nNama: ${currentUser.name}\nEmail: ${currentUser.email}`);
+    showThemeToast("Minat giveaway tercatat!");
+  });
 
   document.getElementById("googleLoginBtn")?.addEventListener("click", () => {
     if (typeof google === "undefined" || !google.accounts?.oauth2) return showThemeToast("SDK Google belum siap.");
@@ -825,10 +1067,22 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // MODALS
+  const MODAL_IDS = [
+    "leaderboardModal",
+    "accountModal",
+    "membershipModal",
+    "giveawayModal",
+    "contactModal",
+    "myOrdersModal",
+    "cartModal",
+    "paymentModal",
+    "checkOrderModal",
+    "adminModal",
+  ];
   function openMergedModal(id) {
     const backdrop = document.getElementById("mergedModalBackdrop");
     if (!backdrop) return;
-    ["leaderboardModal", "myOrdersModal", "cartModal", "paymentModal", "checkOrderModal", "adminModal"].forEach((m) => {
+    MODAL_IDS.forEach((m) => {
       const el = document.getElementById(m);
       if (el) el.style.display = m === id ? "block" : "none";
     });
@@ -842,11 +1096,31 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-close-merged]").forEach((b) => b.addEventListener("click", closeMergedModal));
   document.getElementById("openCartBtn")?.addEventListener("click", () => openMergedModal("cartModal"));
   document.getElementById("openCheckOrderBtn")?.addEventListener("click", () => openMergedModal("checkOrderModal"));
+
   document.querySelectorAll("#openLeaderboardBtn, #drawerLeaderboardBtn").forEach((b) =>
     b.addEventListener("click", () => {
       document.getElementById("mobileDrawer")?.classList.remove("open");
       renderLeaderboardModal();
       openMergedModal("leaderboardModal");
+    }),
+  );
+  document.querySelectorAll("#openMembershipBtn, #drawerMembershipBtn").forEach((b) =>
+    b.addEventListener("click", () => {
+      document.getElementById("mobileDrawer")?.classList.remove("open");
+      renderMembershipModal();
+      openMergedModal("membershipModal");
+    }),
+  );
+  document.querySelectorAll("#openGiveawayBtn, #drawerGiveawayBtn").forEach((b) =>
+    b.addEventListener("click", () => {
+      document.getElementById("mobileDrawer")?.classList.remove("open");
+      openMergedModal("giveawayModal");
+    }),
+  );
+  document.querySelectorAll("#openContactBtn, #drawerContactBtn").forEach((b) =>
+    b.addEventListener("click", () => {
+      document.getElementById("mobileDrawer")?.classList.remove("open");
+      openMergedModal("contactModal");
     }),
   );
 
