@@ -27,7 +27,7 @@
             <span class="auth-brand-kicker">FAWZYYSTORE</span>
             <h1>Top Up Cepat &amp; <span class="auth-highlight">Terpercaya</span></h1>
             <p>
-              Masuk atau daftar untuk kumpulkan koin FC, tukar diskon, dan pantau pesanan di fawzyystore.
+              Masuk atau daftar untuk memantau riwayat pesanan, status pengiriman, koin FC, dan promo eksklusif di fawzyystore.
             </p>
           </div>
         </div>
@@ -74,13 +74,16 @@
                     </button>
                   </div>
                 </div>
+                <div class="auth-extra-row">
+                  <a href="#" class="forgot-link">Lupa sandi?</a>
+                </div>
                 <button type="submit" class="auth-submit-btn">Masuk</button>
               </form>
             </div>
 
             <div class="auth-form-panel" id="registerPanel">
               <h2 class="auth-form-title">Buat Akun</h2>
-              <p class="auth-form-sub">Daftar akun baru untuk mulai belanja.</p>
+              <p class="auth-form-sub">Akun baru akan diverifikasi admin sebelum aktif.</p>
 
               <form id="formRegister">
                 <div class="auth-input-group">
@@ -126,7 +129,7 @@
                 </div>
                 <div class="auth-terms-group">
                   <input type="checkbox" id="regTerms" required />
-                  <label for="regTerms">Saya menyetujui ketentuan layanan fawzyystore.</label>
+                  <label for="regTerms">Saya menyetujui <a href="#faq">ketentuan layanan</a> fawzyystore.</label>
                 </div>
                 <button type="submit" class="auth-submit-btn">Daftar Sekarang</button>
               </form>
@@ -136,6 +139,7 @@
       </div>
     </section>
 
+    <div class="theme-wipe-overlay" id="themeWipeOverlay"></div>
     <div class="theme-toast" id="themeToast"></div>
 
     <!-- NAVBAR -->
@@ -143,24 +147,28 @@
       <div class="nav-container">
         <div class="nav-top-row">
           <div class="nav-left">
-            <a href="#top" class="brand-link">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
+              <i class="fa-solid fa-bars"></i>
+            </button>
+            <a href="#top" class="brand-link" data-page-nav="home">
               <img src="logo.jpg" alt="fawzyystore" class="brand-logo" />
             </a>
             <nav class="nav-links">
-              <a href="#catalog">Produk</a>
-              <a href="#leaderboardSection">Leaderboard</a>
-              <a href="#faq">FAQ</a>
+              <a href="#catalog" data-page-nav="home" data-nav-cat="robux" data-i18n="nav_robux">Top Up Robux</a>
+              <a href="#catalog" data-page-nav="home" data-nav-cat="all" data-i18n="nav_products">Produk</a>
+              <a href="#reviewsSection" data-page-nav="home" data-i18n="nav_review">Review</a>
+              <a href="#leaderboard" data-page-nav="leaderboard" id="navLeaderboardLink" data-i18n="nav_leaderboard">Leaderboard</a>
             </nav>
           </div>
 
-          <div class="nav-search">
+          <div class="nav-search desktop-only-search">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="searchInput" placeholder="Cari game favoritmu..." />
+            <input type="text" id="searchInput" data-i18n-placeholder="search_placeholder" placeholder="Cari game favoritmu..." />
             <span class="shortcut-badge">Ctrl K</span>
           </div>
 
           <div class="nav-right">
-            <button type="button" class="lang-toggle coin-pill" id="openCoinsBtn" title="Koin &amp; Voucher Diskon">
+            <button type="button" class="lang-toggle coin-pill" id="openCoinsBtn" title="Koin FC &amp; Voucher Diskon">
               <i class="fa-solid fa-coins"></i>
               <span id="navCoinValue">0</span>
             </button>
@@ -172,11 +180,40 @@
               <i class="fa-solid fa-receipt"></i>
               <span>Cek FS</span>
             </button>
+            <button type="button" class="lang-toggle" id="langToggle" aria-label="Ganti Bahasa">
+              <span class="flag-box" id="langFlag"></span>
+              <span id="langLabel">ID</span>
+            </button>
+            <button type="button" class="theme-toggle" id="themeToggle" aria-label="Ganti Tema">
+              <span class="theme-icon-wrap">
+                <span class="theme-icon sun-icon">
+                  <svg class="sun-svg" viewBox="0 0 24 24" width="16" height="16">
+                    <circle class="sun-core" cx="12" cy="12" r="4" />
+                    <line class="ray" x1="12" y1="2" x2="12" y2="5" />
+                    <line class="ray" x1="12" y1="19" x2="12" y2="22" />
+                    <line class="ray" x1="2" y1="12" x2="5" y2="12" />
+                    <line class="ray" x1="19" y1="12" x2="22" y2="12" />
+                  </svg>
+                </span>
+                <span class="theme-icon moon-icon">
+                  <svg viewBox="0 0 24 24" width="16" height="16">
+                    <path class="moon-body" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                  </svg>
+                </span>
+              </span>
+              <span class="theme-text-label" id="themeTextLabel">Tema Terang</span>
+            </button>
+
             <div id="authNavActions">
               <button type="button" class="btn-login" id="navLoginBtn">Masuk</button>
               <button type="button" class="btn-register" id="navRegisterBtn">Daftar</button>
             </div>
           </div>
+        </div>
+
+        <div class="nav-search mobile-only-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="mobileSearchInput" data-i18n-placeholder="search_placeholder" placeholder="Cari game favoritmu..." />
         </div>
 
         <!-- DROPDOWN AKUN -->
@@ -212,129 +249,337 @@
           </div>
         </div>
       </div>
+
+      <div class="mobile-drawer" id="mobileDrawer">
+        <a href="#catalog" data-page-nav="home" data-nav-cat="robux" class="drawer-link" data-i18n="nav_robux">Top Up Robux</a>
+        <a href="#catalog" data-page-nav="home" data-nav-cat="all" class="drawer-link" data-i18n="nav_products">Produk</a>
+        <a href="#reviewsSection" data-page-nav="home" class="drawer-link" data-i18n="nav_review">Review</a>
+        <a href="#leaderboard" data-page-nav="leaderboard" class="drawer-link" data-i18n="nav_leaderboard">Leaderboard</a>
+        <div class="drawer-auth" id="drawerAuthActions">
+          <button type="button" class="btn-login" id="drawerLoginBtn">Masuk</button>
+          <button type="button" class="btn-register" id="drawerRegisterBtn">Daftar</button>
+        </div>
+      </div>
     </header>
 
-    <!-- HERO SLIDER -->
-    <section class="hero-section" id="top">
-      <div class="slider-wrapper">
-        <div class="slide active"><img src="wel1.jpg" alt="Banner 1" /></div>
-        <div class="slide"><img src="wel2.jpg" alt="Banner 2" /></div>
-      </div>
-    </section>
-
-    <!-- STATS, LIVE TX, LEADERBOARD, CATALOG -->
-    <section class="trust-section">
-      <div class="trust-container">
-        <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-icon"><img src="robux.jpg" alt="RBX" onerror="this.onerror=null;this.style.display='none';" /></div>
-            <div>
-              <div class="stat-value" id="statRbxValue">0</div>
-              <div class="stat-title">RBX Terjual</div>
-              <div class="stat-sub">Akumulasi Robux sukses terkirim</div>
-            </div>
+    <!-- HALAMAN UTAMA TOKO -->
+    <div id="homePageView">
+      <!-- HERO SLIDER -->
+      <section class="hero-section" id="top">
+        <div class="slider-wrapper">
+          <div class="slider-stage">
+            <div class="slide active"><img src="wel1.jpg" alt="Banner 1" /></div>
+            <div class="slide"><img src="wel2.jpg" alt="Banner 2" /></div>
           </div>
-          <div class="stat-card">
-            <div class="stat-icon"><i class="fa-solid fa-bolt"></i></div>
-            <div>
-              <div class="stat-value" id="statOrdersValue">0</div>
-              <div class="stat-title">Total Pesanan</div>
-              <div class="stat-sub">Transaksi selesai terverifikasi</div>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon"><i class="fa-solid fa-star"></i></div>
-            <div>
-              <div class="stat-value" id="statRatingValue">0.0</div>
-              <div class="stat-title">Rating Toko</div>
-              <div class="stat-sub" id="statReviewsSub">Dari 0 ulasan pembeli</div>
-            </div>
+          <button type="button" class="slider-btn prev-btn" id="prevBtn" aria-label="Slide sebelumnya">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button type="button" class="slider-btn next-btn" id="nextBtn" aria-label="Slide berikutnya">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+          <div class="slider-dots">
+            <button type="button" class="dot active" aria-label="Slide 1"></button>
+            <button type="button" class="dot" aria-label="Slide 2"></button>
           </div>
         </div>
+      </section>
 
-        <div class="live-feed-box">
-          <div class="live-feed-header">
-            <div class="live-title-group">
-              <span class="live-pulse"></span>
-              <h2>Transaksi Sukses Terbaru</h2>
-            </div>
-            <span class="live-badge">REAL-TIME VERIFIED</span>
-          </div>
-          <div class="tx-grid" id="txGrid"></div>
-        </div>
-
-        <!-- LEADERBOARD 2-KOLOM -->
-        <div class="live-feed-box" id="leaderboardSection">
-          <div class="live-feed-header">
-            <div class="live-title-group">
-              <h2 style="font-size: 22px; font-weight: 800; letter-spacing: 0.4px">LEADERBOARD</h2>
-            </div>
-            <span class="live-badge">Diurutin dari total belanja yang udah dikirim</span>
-          </div>
-
-          <div class="lb-filter-bar" id="lbFilterBar">
-            <button type="button" class="lb-chip" data-lb-range="today">Hari Ini</button>
-            <button type="button" class="lb-chip" data-lb-range="week">Minggu Ini</button>
-            <button type="button" class="lb-chip active" data-lb-range="month">Bulan Ini</button>
-            <button type="button" class="lb-chip" data-lb-range="all">Selamanya</button>
-          </div>
-
-          <div class="lb-layout">
-            <div id="leaderboardPodium" class="lb-podium"></div>
-            <div>
-              <div class="lb-side-head">
-                <strong>Peringkat lainnya</strong>
-                <span style="color: var(--text-muted); font-size: 12px" id="lbBuyerCount">Top 0 dari 0 pembeli</span>
+      <!-- STATS, LIVE FEED & CATALOG -->
+      <section class="trust-section" id="trustSection">
+        <div class="trust-container">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="top-red-glow"></div>
+              <span class="sparkle s1">✦</span><span class="sparkle s2">✧</span><span class="sparkle s3">✦</span>
+              <div class="stat-icon"><img src="robux.jpg" alt="RBX" onerror="this.onerror=null;this.style.display='none';" /></div>
+              <div class="stat-info">
+                <div class="stat-value" id="statRbxValue">0</div>
+                <div class="stat-title" data-i18n="stat_rbx_title">RBX Terjual</div>
+                <div class="stat-sub" data-i18n="stat_rbx_sub">Akumulasi Robux sukses terkirim</div>
               </div>
-              <div id="leaderboardList" class="lb-list"></div>
+            </div>
+
+            <div class="stat-card">
+              <div class="top-red-glow"></div>
+              <span class="sparkle s1">✧</span><span class="sparkle s2">✦</span><span class="sparkle s3">✧</span>
+              <div class="stat-icon"><i class="fa-solid fa-bolt"></i></div>
+              <div class="stat-info">
+                <div class="stat-value" id="statOrdersValue">0</div>
+                <div class="stat-title" data-i18n="stat_orders_title">Total Pesanan</div>
+                <div class="stat-sub" data-i18n="stat_orders_sub">Transaksi selesai terverifikasi</div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="top-red-glow"></div>
+              <span class="sparkle s1">✦</span><span class="sparkle s2">✦</span><span class="sparkle s3">✧</span>
+              <div class="stat-icon"><i class="fa-solid fa-star"></i></div>
+              <div class="stat-info">
+                <div class="stat-value" id="statRatingValue">0.0</div>
+                <div class="stat-title" data-i18n="stat_rating_title">Rating Toko</div>
+                <div class="stat-sub" id="statReviewsSub">Dari 0 ulasan pembeli</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="live-feed-box">
+            <div class="live-feed-header">
+              <div class="live-title-group">
+                <span class="live-pulse"></span>
+                <h2 data-i18n="live_tx_title">Transaksi Sukses Terbaru</h2>
+              </div>
+              <span class="live-badge" data-i18n="live_tx_badge">REAL-TIME VERIFIED</span>
+            </div>
+            <div class="tx-grid" id="txGrid"></div>
+          </div>
+
+          <!-- KATALOG GAME & DETAIL GAME -->
+          <div class="live-feed-box" id="catalog">
+            <div class="live-feed-header">
+              <div class="live-title-group">
+                <i class="fa-solid fa-gamepad" style="color: var(--accent-red)"></i>
+                <h2 id="catalogHeading">Pilih Game Favoritmu</h2>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center" id="categoryTabs">
+                <button type="button" class="lang-toggle active" data-category="all">Semua (<span id="allCount">0</span>)</button>
+                <button type="button" class="lang-toggle" data-category="gift">Gift In Game</button>
+                <button type="button" class="lang-toggle" data-category="robux">Robux</button>
+                <select id="sortSelect" class="lang-toggle" aria-label="Urutkan">
+                  <option value="popular">Terpopuler</option>
+                  <option value="low">Termurah</option>
+                  <option value="high">Termahal</option>
+                  <option value="az">A - Z</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="gameListView">
+              <div class="game-grid" id="gameGrid"></div>
+            </div>
+
+            <div id="gameDetailView" style="display: none">
+              <div class="game-detail-topbar">
+                <button type="button" class="lang-toggle" id="backToGamesBtn">
+                  <i class="fa-solid fa-arrow-left"></i>
+                  <span>Semua Game</span>
+                </button>
+                <input type="text" id="itemSearchInput" class="item-search-input" placeholder="Cari item di game ini..." />
+              </div>
+
+              <div class="game-detail-layout">
+                <div class="game-detail-main">
+                  <div class="game-detail-hero">
+                    <img id="detailGameImg" src="poster.jpg" alt="Game Banner" class="game-detail-img" />
+                    <div class="game-detail-meta">
+                      <span class="cta-pill" id="detailGameBadge">GIFT IN GAME</span>
+                      <h3 id="detailGameTitle">Drag Drive Simulator</h3>
+                      <p id="detailGameDesc"></p>
+                      <div class="game-detail-stats" id="detailGameStats"></div>
+                      <div class="game-detail-price" id="detailGamePrice">Mulai Rp900</div>
+                    </div>
+                  </div>
+                  <div id="gameItemsContainer"></div>
+                </div>
+
+                <aside class="game-order-sidebar" id="gameOrderSidebar">
+                  <div class="game-order-head">
+                    <strong>Pesanan kamu</strong>
+                    <button type="button" class="link-clear-btn" id="clearGameCartBtn">✕ Batal</button>
+                  </div>
+                  <div id="sidebarCartList"></div>
+                  <div class="game-order-roblox">
+                    <label for="sidebarRobloxInput">Username Roblox kamu</label>
+                    <input type="text" id="sidebarRobloxInput" placeholder="Ketik username Roblox..." />
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-muted)">
+                    <span>Diskon Koin</span>
+                    <strong id="checkoutDiscountLabel">Rp0</strong>
+                  </div>
+                  <div class="game-order-total-row">
+                    <span>Total</span>
+                    <strong id="sidebarCartTotal">Rp0</strong>
+                  </div>
+                  <button type="button" class="auth-submit-btn" id="sidebarCheckoutBtn">
+                    <i class="fa-solid fa-bolt"></i> Checkout
+                  </button>
+                </aside>
+              </div>
+            </div>
+          </div>
+
+          <!-- REVIEW PEMBELI -->
+          <div class="live-feed-box" id="reviewsSection">
+            <div class="live-feed-header">
+              <div class="live-title-group">
+                <i class="fa-solid fa-star" style="color: var(--accent-red)"></i>
+                <h2>Review Pembeli</h2>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px">
+              <input type="text" id="reviewName" placeholder="Nama pembeli (otomatis dari akun)" readonly class="lang-toggle" style="border-radius: 10px; text-align: left" />
+              <select id="reviewRating" class="lang-toggle" style="border-radius: 10px">
+                <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+                <option value="4">⭐⭐⭐⭐ (4)</option>
+                <option value="3">⭐⭐⭐ (3)</option>
+              </select>
+              <input type="text" id="reviewText" placeholder="Tulis ulasan setelah order..." class="lang-toggle" style="border-radius: 10px; text-align: left" />
+              <button type="button" class="auth-submit-btn" id="submitReviewBtn">Kirim Review</button>
+            </div>
+            <div id="reviewsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="faq-section" id="faq">
+        <div class="faq-container">
+          <div class="faq-header">
+            <span class="faq-kicker" data-i18n="faq_kicker">BANTUAN &amp; INFO</span>
+            <h2 data-i18n="faq_title">Pertanyaan yang Sering Ditanyakan</h2>
+            <p data-i18n="faq_subtitle">Info singkat seputar order, pengiriman, dan cara belanja di fawzyystore</p>
+          </div>
+          <div class="faq-list">
+            <div class="faq-card open">
+              <button type="button" class="faq-trigger">
+                <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-store"></i></span><span class="faq-question" data-i18n="faq_q1">fawzyystore itu jualan apa aja?</span></span>
+                <i class="fa-solid fa-chevron-down faq-chevron"></i>
+              </button>
+              <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a1">Di fawzyystore kamu bisa top up Robux, ambil gamepass, dan item dalam game dengan harga ramah di kantong.</div></div>
+            </div>
+            <div class="faq-card">
+              <button type="button" class="faq-trigger">
+                <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-user-check"></i></span><span class="faq-question" data-i18n="faq_q2">Perlu bikin akun dulu nggak sebelum order?</span></span>
+                <i class="fa-solid fa-chevron-down faq-chevron"></i>
+              </button>
+              <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a2">Bisa login cepat pakai akun yang kamu punya biar riwayat transaksi, status pesanan, dan promo di fawzyystore gampang dicek kapan aja.</div></div>
+            </div>
+            <div class="faq-card">
+              <button type="button" class="faq-trigger">
+                <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-shield-halved"></i></span><span class="faq-question" data-i18n="faq_q3">Belanja di fawzyystore aman nggak?</span></span>
+                <i class="fa-solid fa-chevron-down faq-chevron"></i>
+              </button>
+              <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a3">Aman. Tiap pesanan dicatat sistem, pembayaran lewat jalur resmi, dan kalau ada kendala di tengah jalan tinggal kabarin admin fawzyystore.</div></div>
+            </div>
+            <div class="faq-card">
+              <button type="button" class="faq-trigger">
+                <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-bolt"></i></span><span class="faq-question" data-i18n="faq_q4">Proses kirimnya berapa lama?</span></span>
+                <i class="fa-solid fa-chevron-down faq-chevron"></i>
+              </button>
+              <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a4">Tergantung jenis paketnya. Paket instan/gamepass diproses cepat setelah pembayaran masuk, sedangkan sistem pending/pre-order ngikutin estimasi di kartu produk fawzyystore.</div></div>
+            </div>
+            <div class="faq-card">
+              <button type="button" class="faq-trigger">
+                <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-coins"></i></span><span class="faq-question" data-i18n="faq_q5">Minimal beli Robux di fawzyystore berapa?</span></span>
+                <i class="fa-solid fa-chevron-down faq-chevron"></i>
+              </button>
+              <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a5">Fleksibel kok, mulai dari nominal kecil buat ngepasin kebutuhan sampai paket besar sesuai stok yang lagi ready di fawzyystore.</div></div>
+            </div>
+            <div class="faq-card">
+              <button type="button" class="faq-trigger">
+                <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-wallet"></i></span><span class="faq-question" data-i18n="faq_q6">Bayarnya bisa pakai metode apa aja?</span></span>
+                <i class="fa-solid fa-chevron-down faq-chevron"></i>
+              </button>
+              <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a6">Support QRIS, e-wallet populer, transfer bank, sampai metode bayar praktis lain yang aktif di checkout fawzyystore.</div></div>
+            </div>
+            <div class="faq-card">
+              <button type="button" class="faq-trigger">
+                <span class="faq-left"><span class="faq-icon-badge"><i class="fa-solid fa-headset"></i></span><span class="faq-question" data-i18n="faq_q7">Kalau pesanan nyangkut atau salah input gimana?</span></span>
+                <i class="fa-solid fa-chevron-down faq-chevron"></i>
+              </button>
+              <div class="faq-answer"><div class="faq-answer-inner" data-i18n="faq_a7">Langsung hubungi admin fawzyystore bawa bukti bayarnya, nanti dibantu cek dan arahin solusinya sampai beres.</div></div>
             </div>
           </div>
         </div>
+      </section>
 
-        <!-- KATALOG GAME -->
-        <div class="live-feed-box" id="catalog">
-          <div class="live-feed-header">
-            <div class="live-title-group">
-              <i class="fa-solid fa-gamepad" style="color: var(--accent-red)"></i>
-              <h2>Pilih Game Favoritmu</h2>
+      <!-- CTA -->
+      <section class="cta-banner-section">
+        <div class="cta-banner-container">
+          <div class="cta-banner-card">
+            <div class="cta-banner-copy">
+              <span class="cta-pill" data-i18n="cta_pill">SIAP TOP UP</span>
+              <h2 data-i18n="cta_title">Gas Isi <span class="cta-highlight">Robux &amp; Gamepass</span> Sekarang</h2>
+              <p data-i18n="cta_desc">Pilih paket favoritmu di fawzyystore atau tanya admin dulu kalau butuh bantuan.</p>
+            </div>
+            <div class="cta-banner-actions">
+              <a href="#catalog" class="cta-btn-primary" data-i18n="cta_btn_primary"><i class="fa-solid fa-bolt"></i><span>Mulai Top Up</span></a>
+              <a href="https://wa.me/6282120455523" target="_blank" rel="noopener noreferrer" class="cta-btn-secondary" data-i18n="cta_btn_secondary"><i class="fa-regular fa-comment-dots"></i><span>Tanya admin dulu</span></a>
             </div>
           </div>
+        </div>
+      </section>
+    </div>
 
-          <div id="gameListView">
-            <div class="game-grid" id="gameGrid"></div>
-          </div>
+    <!-- HALAMAN TERPISAH: LEADERBOARD -->
+    <main class="leaderboard-page-view" id="leaderboardPageView" style="display: none">
+      <div class="lb-page-topbar">
+        <div>
+          <h1 class="lb-page-title">LEADERBOARD</h1>
+          <p class="lb-page-sub">Diurutin dari total belanja yang udah dikirim</p>
+        </div>
+        <button type="button" class="lang-toggle" id="backToStoreFromLbBtn">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Kembali ke Toko</span>
+        </button>
+      </div>
 
-          <div id="gameDetailView" style="display: none">
-            <button type="button" class="lang-toggle" id="backToGamesBtn" style="margin-bottom: 12px">
-              <i class="fa-solid fa-arrow-left"></i>
-              <span>Semua Game</span>
-            </button>
-            <div class="game-detail-layout">
-              <div>
-                <img id="detailGameImg" src="poster.jpg" alt="Game" style="width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; margin-bottom: 10px" />
-                <h3 id="detailGameTitle">Game</h3>
-                <p id="detailGameDesc" style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px"></p>
-                <div id="gameItemsContainer"></div>
-              </div>
-              <aside class="game-order-sidebar">
-                <strong>Pesanan kamu</strong>
-                <div id="sidebarCartList"></div>
-                <input type="text" id="sidebarRobloxInput" placeholder="Username Roblox kamu..." />
-                <div style="display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-muted)">
-                  <span>Diskon Koin</span>
-                  <strong id="checkoutDiscountLabel">Rp0</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 14px">
-                  <span>Total</span>
-                  <strong id="sidebarCartTotal">Rp0</strong>
-                </div>
-                <button type="button" class="auth-submit-btn" id="startCheckoutBtn">Checkout</button>
-              </aside>
+      <div class="live-feed-box">
+        <div class="lb-filter-bar" id="lbFilterBar">
+          <button type="button" class="lb-chip" data-lb-range="today">Hari Ini</button>
+          <button type="button" class="lb-chip" data-lb-range="week">Minggu Ini</button>
+          <button type="button" class="lb-chip active" data-lb-range="month">Bulan Ini</button>
+          <button type="button" class="lb-chip" data-lb-range="all">Selamanya</button>
+        </div>
+
+        <div class="lb-layout">
+          <div id="leaderboardPodium" class="lb-podium"></div>
+          <div>
+            <div class="lb-side-head">
+              <strong>Peringkat lainnya</strong>
+              <span style="color: var(--text-muted); font-size: 12px" id="lbBuyerCount">Top 0 dari 0 pembeli</span>
             </div>
+            <div id="leaderboardList" class="lb-list"></div>
           </div>
         </div>
       </div>
-    </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="footer-container">
+        <div class="footer-grid">
+          <div>
+            <a href="#top" data-page-nav="home" class="footer-brand-link">
+              <img src="logo.jpg" alt="fawzyystore" class="footer-logo" />
+              <span class="footer-brand-name">fawzyystore</span>
+            </a>
+            <p class="footer-about" data-i18n="footer_about">Lapak top up Robux, gamepass, dan item game dengan proses praktis serta pencatatan transaksi transparan.</p>
+            <div class="footer-status-chip"><span class="status-dot"></span><span data-i18n="footer_status">Layanan Online • Siap Proses</span></div>
+          </div>
+          <div>
+            <h3 class="footer-heading" data-i18n="footer_nav_title">Navigasi</h3>
+            <ul class="footer-links">
+              <li><a href="#catalog" data-page-nav="home" data-nav-cat="robux" data-i18n="nav_robux">Top Up Robux</a></li>
+              <li><a href="#catalog" data-page-nav="home" data-nav-cat="all" data-i18n="nav_products">Produk</a></li>
+              <li><a href="#leaderboard" data-page-nav="leaderboard" data-i18n="nav_leaderboard">Leaderboard</a></li>
+              <li><a href="#faq" data-page-nav="home" data-i18n="footer_faq_link">FAQ</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="footer-heading" data-i18n="footer_help_title">Kontak Admin fawzyystore</h3>
+            <ul class="footer-links">
+              <li><a href="https://wa.me/6282120455523" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i><span data-i18n="footer_wa_admin">WA Admin</span></a></li>
+              <li><a href="#faq" data-page-nav="home"><i class="fa-regular fa-circle-question"></i><span data-i18n="footer_help_center">Pusat Pertanyaan (FAQ)</span></a></li>
+            </ul>
+            <p class="footer-note" data-i18n="footer_note">Simpan bukti bayar saat order biar pengecekan sama admin fawzyystore lebih cepat.</p>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <p class="footer-copy" data-i18n="footer_copy">© 2026 fawzyystore. Hak cipta dilindungi.</p>
+          <a href="#top" class="back-to-top" aria-label="Kembali ke atas"><i class="fa-solid fa-arrow-up"></i></a>
+        </div>
+      </div>
+    </footer>
 
     <!-- FLOATING CHAT ADMIN -->
     <a href="https://wa.me/6282120455523" target="_blank" rel="noopener noreferrer" class="floating-chat-admin">
@@ -362,20 +607,31 @@
           <input type="text" id="robloxUsername" placeholder="Masukkan username Roblox..." />
         </div>
         <div style="display: flex; justify-content: space-between; margin: 10px 0"><strong>Total:</strong><strong id="cartTotal">Rp0</strong></div>
-        <button type="button" class="auth-submit-btn" id="startCheckoutBtn">Lanjut Pembayaran</button>
+        <button type="button" class="auth-submit-btn" id="modalCheckoutBtn">Lanjut Pembayaran</button>
       </div>
 
       <div class="merged-modal-card" id="paymentModal" style="display: none">
         <div class="merged-modal-head"><h3>Pembayaran Pesanan</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
         <p>No. Order: <strong id="modalOrderNo">-</strong></p>
         <p id="modalTotalPay" style="margin: 6px 0 10px">Total: Rp0</p>
-        <div id="paymentInfoBox" class="merged-order-item"></div>
-        <button type="button" class="auth-submit-btn" id="submitProofBtn">Saya Sudah Bayar</button>
+        <select id="paymentMethodSelect" class="lang-toggle" style="width: 100%; border-radius: 10px; justify-content: space-between">
+          <option value="qris">QRIS (All E-Wallet &amp; Bank)</option>
+          <option value="dana">DANA</option>
+          <option value="gopay">GoPay</option>
+          <option value="shopeepay">ShopeePay</option>
+          <option value="seabank">SeaBank</option>
+          <option value="ovo">OVO</option>
+        </select>
+        <div id="paymentInfoBox" class="merged-order-item" style="margin-top: 10px"></div>
+        <button type="button" class="auth-submit-btn" id="submitProofBtn" style="margin-top: 12px">Saya Sudah Bayar</button>
       </div>
 
       <div class="merged-modal-card" id="checkOrderModal" style="display: none">
         <div class="merged-modal-head"><h3>Cek Status Pesanan</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
-        <input type="text" id="searchInvoiceInput" placeholder="Masukkan ID FS..." style="width: 100%; padding: 10px; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border-soft); color: var(--text-main)" />
+        <div style="display: flex; gap: 8px">
+          <input type="text" id="searchInvoiceInput" placeholder="Masukkan ID FS..." class="lang-toggle" style="flex: 1; border-radius: 10px; text-align: left" />
+          <button type="button" class="auth-submit-btn" id="searchInvoiceBtn" style="width: auto; padding: 0 18px">Cari</button>
+        </div>
         <div id="searchInvoiceResult" style="margin-top: 10px"></div>
       </div>
 
