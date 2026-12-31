@@ -207,9 +207,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const SESSION_DURATION_MS = 6 * 60 * 60 * 1000;
   const PENDING_USERS_KEY = "fawzyy_pending_users_v1";
   const USER_META_KEY = "fawzyy_user_meta_v1";
+  const ORDERS_CACHE_KEY = "fawzyy_orders_cache_v1";
 
   let currentLang = localStorage.getItem("fawzyy_lang") || "id";
-  let mergedOrders = [];
+  let mergedOrders = (() => {
+    try { return JSON.parse(localStorage.getItem(ORDERS_CACHE_KEY)) || []; } catch (_) { return []; }
+  })();
   let mergedCart = [];
   let mergedCategory = "all";
   let selectedGameId = null;
@@ -221,17 +224,14 @@ document.addEventListener("DOMContentLoaded", () => {
   let lbPeriod = "month";
   let lbCustomStart = null;
   let lbCustomEnd = null;
+  let firestoreBound = false;
 
   let reviewsData = (() => {
-    try {
-      return JSON.parse(localStorage.getItem("fawzyy_reviews")) || [];
-    } catch (_) {
-      return [];
-    }
+    try { return JSON.parse(localStorage.getItem("fawzyy_reviews")) || []; } catch (_) { return []; }
   })();
 
   const rp = (n) =>
-    new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
+    new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(n) || 0);
   const escM = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const assetUrl = (file) => `${ASSET_BASE}${String(file || "").replace(/^\/+/, "")}`;
@@ -317,8 +317,34 @@ document.addEventListener("DOMContentLoaded", () => {
   let pendingUsersMerged = getPendingUsers();
   if (currentUser) recordCurrentDevice();
 
-  // AUTH PAGE
+  // DOM REFS (deklarasi di atas sebelum semua event)
+  const moreWrap = document.getElementById("moreDropdownWrap");
   const authFullscreenPage = document.getElementById("authFullscreenPage");
+
+  // MODALS
+  function openMergedModal(id) {
+    const backdrop = document.getElementById("mergedModalBackdrop");
+    if (!backdrop) return;
+    backdrop.classList.toggle("fullscreen-mode", id === "leaderboardModal");
+    backdrop.querySelectorAll(".merged-modal-card").forEach((el) => {
+      el.style.display = el.id === id ? "block" : "none";
+    });
+    backdrop.style.display = "flex";
+    document.body.style.overflow = "hidden";
+  }
+  function closeMergedModal() {
+    const backdrop = document.getElementById("mergedModalBackdrop");
+    if (!backdrop) return;
+    backdrop.classList.remove("fullscreen-mode");
+    backdrop.style.display = "none";
+    document.body.style.overflow = "";
+  }
+  document.querySelectorAll("[data-close-merged]").forEach((b) => b.addEventListener("click", closeMergedModal));
+  document.getElementById("mergedModalBackdrop")?.addEventListener("click", (e) => {
+    if (e.target.id === "mergedModalBackdrop") closeMergedModal();
+  });
+
+  // AUTH PAGE
   function openAuthPage(mode = "login") {
     if (!authFullscreenPage) return;
     authFullscreenPage.classList.add("active");
@@ -505,7 +531,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // DROPDOWN LAINNYA & DRAWER
-  const moreWrap = document.getElementById("moreDropdownWrap");
   document.getElementById("moreDropdownBtn")?.addEventListener("click", (e) => {
     e.stopPropagation();
     moreWrap?.classList.toggle("open");
@@ -566,8 +591,10 @@ document.addEventListener("DOMContentLoaded", () => {
     currentLang = lang === "en" ? "en" : "id";
     localStorage.setItem("fawzyy_lang", currentLang);
     const dict = i18nDict[currentLang];
-    document.getElementById("langFlag").innerHTML = FLAG_SVG[currentLang];
-    document.getElementById("langLabel").textContent = currentLang.toUpperCase();
+    const flagEl = document.getElementById("langFlag");
+    const labelEl = document.getElementById("langLabel");
+    if (flagEl) flagEl.innerHTML = FLAG_SVG[currentLang];
+    if (labelEl) labelEl.textContent = currentLang.toUpperCase();
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const k = el.getAttribute("data-i18n");
       if (dict[k] !== undefined) el.innerHTML = dict[k];
@@ -674,7 +701,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // KATALOG GAME -> KLIK GAME -> ITEM DI DALAMNYA
+  // KATALOG GAME
   function getGameMinPrice(game) {
     const prices = (game.items || []).map((i) => Number(i.price) || 0);
     return prices.length ? Math.min(...prices) : 0;
@@ -697,12 +724,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderGameList() {
     selectedGameId = null;
-    document.getElementById("gameListView").style.display = "block";
-    document.getElementById("gameDetailView").style.display = "none";
-    document.getElementById("catalogHeading").textContent = "Pilih Game Favoritmu";
-    document.getElementById("allCount").textContent = String(GAMES_CATALOG.length);
+    const listView = document.getElementById("gameListView");
+    const detailView = document.getElementById("gameDetailView");
+    if (listView) listView.style.display = "block";
+    if (detailView) detailView.style.display = "none";
+    const heading = document.getElementById("catalogHeading");
+    const allCount = document.getElementById("allCount");
+    if (heading) heading.textContent = "Pilih Game Favoritmu";
+    if (allCount) allCount.textContent = String(GAMES_CATALOG.length);
 
     const grid = document.getElementById("gameGrid");
+    if (!grid) return;
     const games = getFilteredGames();
     grid.innerHTML = games.length
       ? games.map((g) => `
@@ -741,6 +773,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderGameItems(game) {
     const q = (document.getElementById("itemSearchInput")?.value || "").trim().toLowerCase();
     const container = document.getElementById("gameItemsContainer");
+    if (!container) return;
     const items = (game.items || []).filter((it) => !q || it.name.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q));
     const sections = [...new Set(items.map((i) => i.section))];
 
@@ -810,37 +843,15 @@ document.addEventListener("DOMContentLoaded", () => {
     showThemeToast(`${item.name} masuk keranjang`);
   });
 
-  // MODALS
-  function openMergedModal(id) {
-    const backdrop = document.getElementById("mergedModalBackdrop");
-    if (!backdrop) return;
-    backdrop.classList.toggle("fullscreen-mode", id === "leaderboardModal");
-    backdrop.querySelectorAll(".merged-modal-card").forEach((el) => {
-      el.style.display = el.id === id ? "block" : "none";
-    });
-    backdrop.style.display = "flex";
-    document.body.style.overflow = "hidden";
-  }
-  function closeMergedModal() {
-    const backdrop = document.getElementById("mergedModalBackdrop");
-    if (!backdrop) return;
-    backdrop.classList.remove("fullscreen-mode");
-    backdrop.style.display = "none";
-    document.body.style.overflow = "";
-  }
-  document.querySelectorAll("[data-close-merged]").forEach((b) => b.addEventListener("click", closeMergedModal));
-  document.getElementById("mergedModalBackdrop")?.addEventListener("click", (e) => {
-    if (e.target.id === "mergedModalBackdrop") closeMergedModal();
-  });
-  document.getElementById("openCartBtn")?.addEventListener("click", () => openMergedModal("cartModal"));
-  document.getElementById("openCheckOrderBtn")?.addEventListener("click", () => openMergedModal("checkOrderModal"));
-
   // DROPDOWN LAINNYA MODALS
   document.getElementById("openMembershipBtn")?.addEventListener("click", () => {
     moreWrap?.classList.remove("open");
-    document.getElementById("membershipTierList").innerHTML = RANKS.map(
-      (r) => `<div class="merged-order-item"><strong>${r.name}</strong> <span style="color:var(--accent-red)">(-${Math.round(r.discount * 100)}%)</span><div style="font-size:12px;color:var(--text-muted)">Min. belanja selesai ${rp(r.min)}</div></div>`
-    ).join("");
+    const list = document.getElementById("membershipTierList");
+    if (list) {
+      list.innerHTML = RANKS.map(
+        (r) => `<div class="merged-order-item"><strong>${r.name}</strong> <span style="color:var(--accent-red)">(-${Math.round(r.discount * 100)}%)</span><div style="font-size:12px;color:var(--text-muted)">Min. belanja selesai ${rp(r.min)}</div></div>`
+      ).join("");
+    }
     openMergedModal("membershipModal");
   });
   document.getElementById("drawerMembershipBtn")?.addEventListener("click", () => document.getElementById("openMembershipBtn")?.click());
@@ -859,51 +870,67 @@ document.addEventListener("DOMContentLoaded", () => {
   // ACCOUNT MODAL TABS
   function switchAccountTab(tab) {
     document.querySelectorAll("#accountTabs .lang-toggle").forEach((b) => b.classList.toggle("active", b.dataset.accTab === tab));
-    document.getElementById("accTabProfile").style.display = tab === "profile" ? "block" : "none";
-    document.getElementById("accTabSettings").style.display = tab === "settings" ? "block" : "none";
-    document.getElementById("accTabDevices").style.display = tab === "devices" ? "block" : "none";
-    document.getElementById("accTabCoins").style.display = tab === "coins" ? "block" : "none";
+    const p = document.getElementById("accTabProfile");
+    const s = document.getElementById("accTabSettings");
+    const d = document.getElementById("accTabDevices");
+    const c = document.getElementById("accTabCoins");
+    if (p) p.style.display = tab === "profile" ? "block" : "none";
+    if (s) s.style.display = tab === "settings" ? "block" : "none";
+    if (d) d.style.display = tab === "devices" ? "block" : "none";
+    if (c) c.style.display = tab === "coins" ? "block" : "none";
     if (!currentUser) return;
 
     const meta = getCurrentUserMeta();
     const doneOrders = getCompletedOrders().filter((o) => (o.email || "").toLowerCase() === currentUser.email.toLowerCase());
-    const totalSpend = doneOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+    const totalSpend = doneOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
     const rank = getRankInfo(totalSpend);
 
-    document.getElementById("accAvatarBadge").textContent = (currentUser.name || "F").charAt(0).toUpperCase();
-    document.getElementById("accDisplayName").textContent = currentUser.name;
-    document.getElementById("accRankBadge").textContent = `${rank.current.name} (-${Math.round(rank.current.discount * 100)}%)`;
-    document.getElementById("accEmailText").textContent = currentUser.email;
-    document.getElementById("accTotalSpend").textContent = rp(totalSpend);
-    document.getElementById("accDoneOrders").textContent = String(doneOrders.length);
-    document.getElementById("accRankPct").textContent = `${rank.pct}%`;
-    document.getElementById("accRankBar").style.width = `${rank.pct}%`;
-    document.getElementById("accRankProgressText").textContent = rank.next
-      ? `Menuju ${rank.next.name} (${rp(Math.max(0, rank.next.min - totalSpend))} lagi)`
-      : "Rank tertinggi tercapai";
+    const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setText("accAvatarBadge", (currentUser.name || "F").charAt(0).toUpperCase());
+    setText("accDisplayName", currentUser.name);
+    setText("accRankBadge", `${rank.current.name} (-${Math.round(rank.current.discount * 100)}%)`);
+    setText("accEmailText", currentUser.email);
+    setText("accTotalSpend", rp(totalSpend));
+    setText("accDoneOrders", String(doneOrders.length));
+    setText("accRankPct", `${rank.pct}%`);
+    const bar = document.getElementById("accRankBar");
+    if (bar) bar.style.width = `${rank.pct}%`;
+    setText("accRankProgressText", rank.next ? `Menuju ${rank.next.name} (${rp(Math.max(0, rank.next.min - totalSpend))} lagi)` : "Rank tertinggi tercapai");
 
-    const hasReview = reviewsData.some((r) => (r.name || "").toLowerCase() === currentUser.name.toLowerCase());
-    document.getElementById("accAchievements").innerHTML = [
-      { title: "Order Pertama", ok: doneOrders.length >= 1 },
-      { title: "5 Order Selesai", ok: doneOrders.length >= 5 },
-      { title: "Ulasan Pertama", ok: hasReview },
-      { title: "Rank VIP+", ok: totalSpend >= 500000 },
-    ].map((a) => `<div class="merged-order-item" style="margin:0"><strong>${a.ok ? "✓" : "○"} ${a.title}</strong></div>`).join("");
+    const achBox = document.getElementById("accAchievements");
+    if (achBox) {
+      const hasReview = reviewsData.some((r) => (r.name || "").toLowerCase() === currentUser.name.toLowerCase());
+      achBox.innerHTML = [
+        { title: "Order Pertama", ok: doneOrders.length >= 1 },
+        { title: "5 Order Selesai", ok: doneOrders.length >= 5 },
+        { title: "Ulasan Pertama", ok: hasReview },
+        { title: "Rank VIP+", ok: totalSpend >= 500000 },
+      ].map((a) => `<div class="merged-order-item" style="margin:0"><strong>${a.ok ? "✓" : "○"} ${a.title}</strong></div>`).join("");
+    }
 
-    document.getElementById("accEditName").value = currentUser.name;
-    document.getElementById("accEditWa").value = meta.wa || "";
-    document.getElementById("accPublicNameToggle").checked = meta.publicName !== false;
+    const editName = document.getElementById("accEditName");
+    const editWa = document.getElementById("accEditWa");
+    const pubToggle = document.getElementById("accPublicNameToggle");
+    if (editName) editName.value = currentUser.name;
+    if (editWa) editWa.value = meta.wa || "";
+    if (pubToggle) pubToggle.checked = meta.publicName !== false;
 
-    const devs = Array.isArray(meta.devices) ? meta.devices : [];
-    document.getElementById("accDevicesList").innerHTML = devs.length
-      ? devs.map((d) => `<div class="merged-order-item" style="display:flex;justify-content:space-between"><span>${escM(d.label)}</span><span class="live-badge">AKTIF</span></div>`).join("")
-      : `<div class="merged-order-item">Perangkat ini</div>`;
+    const devBox = document.getElementById("accDevicesList");
+    if (devBox) {
+      const devs = Array.isArray(meta.devices) ? meta.devices : [];
+      devBox.innerHTML = devs.length
+        ? devs.map((dev) => `<div class="merged-order-item" style="display:flex;justify-content:space-between"><span>${escM(dev.label)}</span><span class="live-badge">AKTIF</span></div>`).join("")
+        : `<div class="merged-order-item">Perangkat ini</div>`;
+    }
 
-    document.getElementById("accCoinBalance").textContent = `${Number(meta.coins || 0)} Koin`;
-    const hist = Array.isArray(meta.coinHistory) ? meta.coinHistory : [];
-    document.getElementById("accCoinHistory").innerHTML = hist.length
-      ? hist.map((h) => `<div class="merged-order-item"><strong>${escM(h.note)}</strong><div>${h.amount > 0 ? "+" : ""}${h.amount} Koin</div></div>`).join("")
-      : `<div class="merged-order-item" style="font-size:12px;color:var(--text-muted)">Belum ada riwayat koin.</div>`;
+    setText("accCoinBalance", `${Number(meta.coins || 0)} Koin`);
+    const histBox = document.getElementById("accCoinHistory");
+    if (histBox) {
+      const hist = Array.isArray(meta.coinHistory) ? meta.coinHistory : [];
+      histBox.innerHTML = hist.length
+        ? hist.map((h) => `<div class="merged-order-item"><strong>${escM(h.note)}</strong><div>${h.amount > 0 ? "+" : ""}${h.amount} Koin</div></div>`).join("")
+        : `<div class="merged-order-item" style="font-size:12px;color:var(--text-muted)">Belum ada riwayat koin.</div>`;
+    }
   }
   document.getElementById("accountTabs")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-acc-tab]");
@@ -911,11 +938,11 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("saveAccountSettingsBtn")?.addEventListener("click", () => {
     if (!currentUser) return;
-    currentUser.name = document.getElementById("accEditName").value.trim() || currentUser.name;
+    currentUser.name = document.getElementById("accEditName")?.value.trim() || currentUser.name;
     localStorage.setItem("fawzyy_user_session", JSON.stringify(currentUser));
     saveCurrentUserMeta({
-      wa: document.getElementById("accEditWa").value.trim(),
-      publicName: document.getElementById("accPublicNameToggle").checked,
+      wa: document.getElementById("accEditWa")?.value.trim() || "",
+      publicName: Boolean(document.getElementById("accPublicNameToggle")?.checked),
     });
     renderNavbarAuth();
     showThemeToast("Pengaturan tersimpan!");
@@ -928,7 +955,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderNavbarAuth();
   });
 
-  // LEADERBOARD FULLSCREEN ALA REFERENSI
+  // LEADERBOARD FULLSCREEN
   function getPeriodStartMs(period) {
     const now = new Date();
     if (period === "today") return Date.now() - 86400000;
@@ -1081,7 +1108,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!btn) return;
     lbPeriod = btn.dataset.lbPeriod;
     document.querySelectorAll("#lbPeriodTabs .lb-pill").forEach((b) => b.classList.toggle("active", b === btn));
-    document.getElementById("lbCustomRange").style.display = lbPeriod === "custom" ? "flex" : "none";
+    const range = document.getElementById("lbCustomRange");
+    if (range) range.style.display = lbPeriod === "custom" ? "flex" : "none";
     renderLeaderboardModal();
   });
   document.getElementById("lbApplyCustom")?.addEventListener("click", () => {
@@ -1093,6 +1121,9 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // CART & SIDEBAR
+  document.getElementById("openCartBtn")?.addEventListener("click", () => openMergedModal("cartModal"));
+  document.getElementById("openCheckOrderBtn")?.addEventListener("click", () => openMergedModal("checkOrderModal"));
+
   function renderSidebarCart() {
     const listEl = document.getElementById("sidebarCartList");
     const totalEl = document.getElementById("sidebarCartTotal");
@@ -1189,36 +1220,22 @@ document.addEventListener("DOMContentLoaded", () => {
   async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      return await fetch(url, { ...options, signal: controller.signal });
-    } finally {
-      clearTimeout(timer);
-    }
+    try { return await fetch(url, { ...options, signal: controller.signal }); }
+    finally { clearTimeout(timer); }
   }
 
   async function lookupRobloxAccount(raw) {
     const username = String(raw || "").trim().replace(/^@+/, "");
     const seq = ++robloxLookupSeq;
     verifiedRoblox = null;
-    if (!username) {
-      return syncRobloxVerifyCard({ displayName: "Ketik username", username: "", statusText: "Cek akun otomatis" });
-    }
-    if (username.length < 2 || username.length > 25) {
-      return syncRobloxVerifyCard({ displayName: username, username, statusText: "Username minimal 2 karakter", statusClass: "err", verified: false });
-    }
+    if (!username) return syncRobloxVerifyCard({ displayName: "Ketik username", username: "", statusText: "Cek akun otomatis" });
+    if (username.length < 2 || username.length > 25) return syncRobloxVerifyCard({ displayName: username, username, statusText: "Username minimal 2 karakter", statusClass: "err", verified: false });
+
     const cacheKey = username.toLowerCase();
     if (robloxCache.has(cacheKey)) {
       const c = robloxCache.get(cacheKey);
       verifiedRoblox = c;
-      return syncRobloxVerifyCard({
-        displayName: c.displayName,
-        username: c.username,
-        userId: c.id,
-        avatarUrl: c.avatarUrl,
-        statusText: c.id ? `User ID: ${c.id}` : c.statusText,
-        statusClass: c.id ? "ok" : "err",
-        verified: Boolean(c.id),
-      });
+      return syncRobloxVerifyCard({ displayName: c.displayName, username: c.username, userId: c.id, avatarUrl: c.avatarUrl, statusText: c.id ? `User ID: ${c.id}` : c.statusText, statusClass: c.id ? "ok" : "err", verified: Boolean(c.id) });
     }
     syncRobloxVerifyCard({ displayName: username, username, statusText: `Mengecek @${username}...` });
 
@@ -1234,47 +1251,10 @@ document.addEventListener("DOMContentLoaded", () => {
           syncRobloxVerifyCard({ displayName: obj.displayName, username: obj.username, userId: obj.id, avatarUrl: obj.avatarUrl, statusText: `User ID: ${obj.id}`, statusClass: "ok", verified: true });
           return obj;
         }
-      } else if (apiRes.status === 404) {
-        const notFound = { id: null, username, displayName: username, avatarUrl: DEFAULT_FACE_AVATAR, statusText: "Username tidak ditemukan (tetap bisa lanjut)" };
-        verifiedRoblox = notFound;
-        robloxCache.set(cacheKey, notFound);
-        syncRobloxVerifyCard({ displayName: notFound.displayName, username: notFound.username, statusText: notFound.statusText, statusClass: "err", verified: false });
-        return notFound;
       }
     } catch (_) {}
 
-    const proxies = [
-      "https://users.roproxy.com/v1/usernames/users",
-      "https://corsproxy.io/?" + encodeURIComponent("https://users.roblox.com/v1/usernames/users"),
-    ];
-    let anyRequestOk = false;
-    for (const url of proxies) {
-      try {
-        const r = await fetchWithTimeout(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usernames: [username], excludeBannedUsers: false }) }, 4500);
-        if (!r.ok) continue;
-        anyRequestOk = true;
-        const data = await r.json();
-        const found = data?.data?.[0];
-        if (seq !== robloxLookupSeq) return null;
-        if (found?.id) {
-          let avatarUrl = DEFAULT_FACE_AVATAR;
-          try {
-            const tr = await fetchWithTimeout(`https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${found.id}&size=150x150&format=Png&isCircular=false`, {}, 3500);
-            const img = tr.ok ? (await tr.json())?.data?.[0]?.imageUrl : null;
-            if (img) avatarUrl = img;
-          } catch (_) {}
-          const obj = { id: found.id, username: found.name, displayName: found.displayName || found.name, avatarUrl };
-          verifiedRoblox = obj;
-          robloxCache.set(cacheKey, obj);
-          syncRobloxVerifyCard({ displayName: obj.displayName, username: obj.username, userId: obj.id, avatarUrl, statusText: `User ID: ${obj.id}`, statusClass: "ok", verified: true });
-          return obj;
-        }
-        break;
-      } catch (_) {}
-    }
-    if (seq !== robloxLookupSeq) return null;
-    const statusText = anyRequestOk ? "Username tidak ditemukan di Roblox (tetap bisa lanjut)" : "Gagal cek otomatis / limit API (tetap bisa lanjut)";
-    const fb = { id: null, username, displayName: username, avatarUrl: DEFAULT_FACE_AVATAR, statusText };
+    const fb = { id: null, username, displayName: username, avatarUrl: DEFAULT_FACE_AVATAR, statusText: "Tetap bisa lanjut" };
     verifiedRoblox = fb;
     syncRobloxVerifyCard({ displayName: fb.displayName, username: fb.username, statusText: fb.statusText, statusClass: "err", verified: false });
     return fb;
@@ -1335,16 +1315,24 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("paymentMethodSelect")?.addEventListener("change", (e) => renderPaymentInfoMerged(e.target.value));
 
   document.getElementById("submitProofBtn")?.addEventListener("click", async () => {
-    if (!mergedCheckout || !window.db) return;
+    if (!mergedCheckout) return;
     mergedCheckout.status = "PENDING";
-    const { collection, addDoc } = window.firebaseCollections;
-    await addDoc(collection(window.db, "orders"), mergedCheckout);
+    if (window.db && window.firebaseCollections) {
+      try {
+        const { collection, addDoc } = window.firebaseCollections;
+        const ref = await addDoc(collection(window.db, "orders"), mergedCheckout);
+        mergedCheckout.id = ref.id;
+      } catch (_) {}
+    }
+    mergedOrders.unshift(mergedCheckout);
+    localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify(mergedOrders));
     mergedCart = [];
     mergedCheckout = null;
     verifiedRoblox = null;
     renderCartMerged();
     closeMergedModal();
     renderMyOrdersMerged();
+    renderStatsAndTx();
     openMergedModal("myOrdersModal");
     showThemeToast("Pesanan masuk antrean!");
   });
@@ -1411,13 +1399,13 @@ document.addEventListener("DOMContentLoaded", () => {
               <strong>${escM(o.orderNo)}</strong>
               <div style="display:flex;align-items:center;gap:8px">
                 <span>${escM(o.status)}</span>
-                <button type="button" class="admin-delete-btn" data-adm-del="${escM(o.id)}"><i class="fa-solid fa-trash"></i> Hapus</button>
+                <button type="button" class="admin-delete-btn" data-adm-del="${escM(o.id || o.orderNo)}"><i class="fa-solid fa-trash"></i> Hapus</button>
               </div>
             </div>
             <small>${escM(o.buyer || "-")} • Roblox: ${escM(o.roblox || "-")} • ${rp(o.total || 0)}</small>
-            <input type="text" class="admin-note-input" id="admNote-${escM(o.id)}" value="${escM(o.adminNote || "")}" placeholder="Tulis catatan admin untuk buyer (misal: sudah di-gift / cek invite)..." />
+            <input type="text" class="admin-note-input" id="admNote-${escM(o.id || o.orderNo)}" value="${escM(o.adminNote || "")}" placeholder="Tulis catatan admin untuk buyer..." />
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-              ${STATUSES_MERGED.map((st) => `<button type="button" class="lang-toggle" data-adm-id="${escM(o.id)}" data-adm-st="${st}">${st}</button>`).join("")}
+              ${STATUSES_MERGED.map((st) => `<button type="button" class="lang-toggle" data-adm-id="${escM(o.id || o.orderNo)}" data-adm-st="${st}">${st}</button>`).join("")}
             </div>
           </div>`).join("")
       : "<p>Belum ada pesanan sesuai filter.</p>";
@@ -1434,21 +1422,38 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("adminOrderList")?.addEventListener("click", async (e) => {
-    if (!window.db) return;
-    const { doc, updateDoc, deleteDoc } = window.firebaseCollections;
     const delBtn = e.target.closest("[data-adm-del]");
     if (delBtn) {
       if (!confirm("Hapus pesanan ini secara permanen?")) return;
-      await deleteDoc(doc(window.db, "orders", delBtn.dataset.admDel));
+      const key = delBtn.dataset.admDel;
+      const target = mergedOrders.find((o) => (o.id || o.orderNo) === key);
+      mergedOrders = mergedOrders.filter((o) => (o.id || o.orderNo) !== key);
+      localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify(mergedOrders));
+      if (target?.id && window.db && window.firebaseCollections) {
+        try { await window.firebaseCollections.deleteDoc(window.firebaseCollections.doc(window.db, "orders", target.id)); } catch (_) {}
+      }
+      renderAdminMerged();
+      renderStatsAndTx();
       showThemeToast("Pesanan dihapus.");
       return;
     }
     const btn = e.target.closest("[data-adm-id]");
     if (!btn) return;
-    const id = btn.dataset.admId;
+    const key = btn.dataset.admId;
     const status = btn.dataset.admSt;
-    const note = document.getElementById(`admNote-${id}`)?.value || "";
-    await updateDoc(doc(window.db, "orders", id), { status, adminNote: note });
+    const note = document.getElementById(`admNote-${key}`)?.value || "";
+    const target = mergedOrders.find((o) => (o.id || o.orderNo) === key);
+    if (target) {
+      target.status = status;
+      target.adminNote = note;
+      localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify(mergedOrders));
+    }
+    if (target?.id && window.db && window.firebaseCollections) {
+      try { await window.firebaseCollections.updateDoc(window.firebaseCollections.doc(window.db, "orders", target.id), { status, adminNote: note }); } catch (_) {}
+    }
+    renderAdminMerged();
+    renderStatsAndTx();
+    renderLeaderboardModal();
     showThemeToast(`Order diupdate ke ${status}`);
   });
 
@@ -1480,8 +1485,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
     if (window.db && window.firebaseCollections && target.docId) {
-      const { doc, deleteDoc } = window.firebaseCollections;
-      await deleteDoc(doc(window.db, "pending_users", target.docId)).catch(() => {});
+      try { await window.firebaseCollections.deleteDoc(window.firebaseCollections.doc(window.db, "pending_users", target.docId)); } catch (_) {}
     }
     pendingUsersMerged.splice(idx, 1);
     savePendingUsers(pendingUsersMerged);
@@ -1493,6 +1497,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const code = (document.getElementById("searchInvoiceInput")?.value || "").trim().toUpperCase();
     const found = mergedOrders.find((o) => (o.orderNo || "").toUpperCase() === code);
     const res = document.getElementById("searchInvoiceResult");
+    if (!res) return;
     res.innerHTML = found
       ? `<div class="merged-order-item"><strong>${escM(found.orderNo)}</strong> — ${escM(found.status)}<br>Total: ${rp(found.total || 0)}${found.adminNote ? `<br><small style="color:#4ade80">Catatan Admin: ${escM(found.adminNote)}</small>` : ""}</div>`
       : "<p>ID FS tidak ditemukan.</p>";
@@ -1526,10 +1531,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // FIRESTORE REAL-TIME
   function initFirestoreListeners() {
-    if (!window.db || !window.firebaseCollections) return;
+    if (firestoreBound || !window.db || !window.firebaseCollections) return;
+    firestoreBound = true;
     const { collection, onSnapshot } = window.firebaseCollections;
     onSnapshot(collection(window.db, "orders"), (snap) => {
       mergedOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify(mergedOrders));
       renderMyOrdersMerged();
       renderAdminMerged();
       renderStatsAndTx();
@@ -1553,4 +1560,3 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAdminPendingUsers();
   renderStatsAndTx();
 });
-```[cite: 22]
