@@ -163,18 +163,50 @@
               <a href="#catalog" data-nav-cat="robux" data-i18n="nav_robux">Top Up Robux</a>
               <a href="#catalog" data-nav-cat="all" data-i18n="nav_products">Produk</a>
               <a href="#reviewsSection" data-i18n="nav_review">Review</a>
-              <button type="button" class="nav-link-btn" id="openLeaderboardBtn" data-i18n="nav_leaderboard">
-                <i class="fa-solid fa-trophy"></i> Leaderboard
-              </button>
-              <button type="button" class="nav-link-btn" id="openMembershipBtn">
-                <i class="fa-solid fa-crown"></i> Membership
-              </button>
-              <button type="button" class="nav-link-btn" id="openGiveawayBtn">
-                <i class="fa-solid fa-gift"></i> Giveaway
-              </button>
-              <button type="button" class="nav-link-btn" id="openContactBtn">
-                <i class="fa-solid fa-headset"></i> Kontak
-              </button>
+
+              <div class="nav-dropdown-wrap" id="moreDropdownWrap">
+                <button type="button" class="nav-link-btn" id="moreDropdownBtn" aria-expanded="false">
+                  <span>Lainnya</span>
+                  <i class="fa-solid fa-chevron-up caret-icon"></i>
+                </button>
+                <div class="nav-dropdown-menu" id="moreDropdownMenu">
+                  <button type="button" class="nav-dropdown-item" id="openMembershipBtn">
+                    <span class="dd-icon"><i class="fa-solid fa-crown"></i></span>
+                    <span>
+                      <strong>Membership</strong>
+                      <small>Diskon tiap belanja</small>
+                    </span>
+                  </button>
+                  <a href="#reviewsSection" class="nav-dropdown-item" id="ddReviewLink">
+                    <span class="dd-icon"><i class="fa-regular fa-star"></i></span>
+                    <span>
+                      <strong>Review</strong>
+                      <small>Pengalaman dari pembeli</small>
+                    </span>
+                  </a>
+                  <button type="button" class="nav-dropdown-item" id="openLeaderboardBtn">
+                    <span class="dd-icon trophy-anim"><i class="fa-solid fa-trophy"></i></span>
+                    <span>
+                      <strong>Leaderboard</strong>
+                      <small>Siapa paling banyak belanja</small>
+                    </span>
+                  </button>
+                  <button type="button" class="nav-dropdown-item" id="openGiveawayBtn">
+                    <span class="dd-icon"><i class="fa-solid fa-gift"></i></span>
+                    <span>
+                      <strong>Giveaway</strong>
+                      <small>Ikut gratis, hadiah Coins</small>
+                    </span>
+                  </button>
+                  <button type="button" class="nav-dropdown-item" id="openContactBtn">
+                    <span class="dd-icon"><i class="fa-solid fa-phone"></i></span>
+                    <span>
+                      <strong>Kontak</strong>
+                      <small>Tanya apa aja ke admin</small>
+                    </span>
+                  </button>
+                </div>
+              </div>
             </nav>
           </div>
 
@@ -234,8 +266,8 @@
         <a href="#catalog" data-nav-cat="robux" class="drawer-link" data-i18n="nav_robux">Top Up Robux</a>
         <a href="#catalog" data-nav-cat="all" class="drawer-link" data-i18n="nav_products">Produk</a>
         <a href="#reviewsSection" class="drawer-link" data-i18n="nav_review">Review</a>
-        <button type="button" class="drawer-link drawer-btn" id="drawerLeaderboardBtn" data-i18n="nav_leaderboard">
-          Leaderboard
+        <button type="button" class="drawer-link drawer-btn" id="drawerLeaderboardBtn">
+          <i class="fa-solid fa-trophy trophy-anim"></i> Leaderboard
         </button>
         <button type="button" class="drawer-link drawer-btn" id="drawerMembershipBtn">Membership</button>
         <button type="button" class="drawer-link drawer-btn" id="drawerGiveawayBtn">Giveaway</button>
@@ -521,6 +553,7 @@
               <li><a href="#catalog" data-nav-cat="robux" data-i18n="nav_robux">Top Up Robux</a></li>
               <li><a href="#catalog" data-nav-cat="all" data-i18n="nav_products">Produk</a></li>
               <li><a href="#reviewsSection" data-i18n="nav_review">Review</a></li>
+              <li><a href="servers.html" target="_blank" rel="noopener noreferrer">Daftar Server</a></li>
               <li><a href="#faq" data-i18n="footer_faq_link">FAQ</a></li>
             </ul>
           </div>
@@ -548,36 +581,44 @@
 
     <!-- MODALS -->
     <div class="merged-modal-backdrop" id="mergedModalBackdrop" style="display: none">
-      <div class="merged-modal-card" id="leaderboardModal" style="display: none">
+      <div class="merged-modal-card leaderboard-wide-card" id="leaderboardModal" style="display: none">
         <div class="merged-modal-head">
-          <h3><i class="fa-solid fa-trophy" style="color: var(--accent-red)"></i> Leaderboard Pembeli</h3>
+          <div>
+            <h3 class="lb-title-big"><i class="fa-solid fa-trophy trophy-anim" style="color: #facc15"></i> LEADERBOARD</h3>
+            <p class="lb-subtitle">Diurutin dari total belanja yang udah dikirim</p>
+          </div>
           <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="lb-filter-row" id="lbPeriodTabs">
+          <button type="button" class="lb-pill" data-lb-period="today">Hari Ini</button>
+          <button type="button" class="lb-pill" data-lb-period="week">Minggu Ini</button>
+          <button type="button" class="lb-pill active" data-lb-period="month">Bulan Ini</button>
+          <button type="button" class="lb-pill" data-lb-period="year">Tahun Ini</button>
+          <button type="button" class="lb-pill" data-lb-period="all">Selamanya</button>
+          <button type="button" class="lb-pill" data-lb-period="custom">Custom</button>
+        </div>
+        <div class="lb-custom-range" id="lbCustomRange" style="display: none">
+          <input type="date" id="lbStartDate" class="lang-toggle" />
+          <input type="date" id="lbEndDate" class="lang-toggle" />
+          <button type="button" class="lang-toggle active" id="lbApplyCustom">Terapkan</button>
         </div>
         <div id="leaderboardList"></div>
       </div>
 
-      <!-- AKUN: PROFIL, RANK, PENGATURAN, PERANGKAT & KOIN -->
       <div class="merged-modal-card" id="accountModal" style="display: none">
         <div class="merged-modal-head">
           <h3><i class="fa-solid fa-user-gear" style="color: var(--accent-red)"></i> Akun Saya</h3>
           <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
         </div>
-
         <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px" id="accountTabs">
           <button type="button" class="lang-toggle active" data-acc-tab="profile">Profil &amp; Rank</button>
           <button type="button" class="lang-toggle" data-acc-tab="settings">Pengaturan</button>
           <button type="button" class="lang-toggle" data-acc-tab="devices">Perangkat</button>
           <button type="button" class="lang-toggle" data-acc-tab="coins">Koin</button>
         </div>
-
         <div id="accTabProfile">
           <div class="merged-order-item" style="display: flex; align-items: center; gap: 12px">
-            <div
-              id="accAvatarBadge"
-              style="width: 48px; height: 48px; border-radius: 999px; background: var(--accent-red-dark); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0"
-            >
-              F
-            </div>
+            <div id="accAvatarBadge" style="width: 48px; height: 48px; border-radius: 999px; background: var(--accent-red-dark); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0">F</div>
             <div style="min-width: 0; flex: 1">
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
                 <strong id="accDisplayName">-</strong>
@@ -586,7 +627,6 @@
               <div id="accEmailText" style="font-size: 12px; color: var(--text-muted)">-</div>
             </div>
           </div>
-
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px">
             <div class="merged-order-item" style="margin: 0">
               <div style="font-size: 11px; color: var(--text-muted)">Total Belanja (Selesai)</div>
@@ -597,7 +637,6 @@
               <strong id="accDoneOrders">0</strong>
             </div>
           </div>
-
           <div class="merged-order-item">
             <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px">
               <span id="accRankProgressText">Progress Rank</span>
@@ -607,10 +646,8 @@
               <div id="accRankBar" style="height: 100%; width: 0%; background: var(--accent-red); transition: width 0.3s ease"></div>
             </div>
           </div>
-
           <div id="accAchievements" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px"></div>
         </div>
-
         <div id="accTabSettings" style="display: none">
           <div class="auth-input-group">
             <label for="accEditName">Nama Tampilan</label>
@@ -626,14 +663,10 @@
           </label>
           <button type="button" class="auth-submit-btn" id="saveAccountSettingsBtn">Simpan Pengaturan</button>
         </div>
-
         <div id="accTabDevices" style="display: none">
           <div id="accDevicesList"></div>
-          <button type="button" class="admin-delete-btn" id="logoutAllDevicesBtn" style="margin-top: 8px">
-            Keluarin sesi perangkat ini
-          </button>
+          <button type="button" class="admin-delete-btn" id="logoutAllDevicesBtn" style="margin-top: 8px">Keluarin sesi perangkat ini</button>
         </div>
-
         <div id="accTabCoins" style="display: none">
           <div class="merged-order-item" style="display: flex; justify-content: space-between; align-items: center">
             <div>
@@ -646,7 +679,6 @@
         </div>
       </div>
 
-      <!-- MEMBERSHIP -->
       <div class="merged-modal-card" id="membershipModal" style="display: none">
         <div class="merged-modal-head">
           <h3><i class="fa-solid fa-crown" style="color: var(--accent-red)"></i> Membership &amp; Rank</h3>
@@ -655,7 +687,6 @@
         <div id="membershipTierList"></div>
       </div>
 
-      <!-- GIVEAWAY -->
       <div class="merged-modal-card" id="giveawayModal" style="display: none">
         <div class="merged-modal-head">
           <h3><i class="fa-solid fa-gift" style="color: var(--accent-red)"></i> Giveaway</h3>
@@ -663,14 +694,11 @@
         </div>
         <div class="merged-order-item">
           <strong>Giveaway Komunitas fawzyystore</strong>
-          <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 6px">
-            Ikuti info event &amp; undian resmi lewat WhatsApp/Telegram admin.
-          </p>
+          <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 6px">Ikuti info event &amp; undian resmi lewat WhatsApp/Telegram admin.</p>
           <button type="button" class="auth-submit-btn" id="joinGiveawayBtn" style="margin-top: 10px">Catat Minat Ikut</button>
         </div>
       </div>
 
-      <!-- KONTAK -->
       <div class="merged-modal-card" id="contactModal" style="display: none">
         <div class="merged-modal-head">
           <h3><i class="fa-solid fa-headset" style="color: var(--accent-red)"></i> Kontak Admin</h3>
@@ -687,7 +715,13 @@
       </div>
 
       <div class="merged-modal-card" id="myOrdersModal" style="display: none">
-        <div class="merged-modal-head"><h3>Riwayat Pesanan Saya</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="merged-modal-head">
+          <h3>Riwayat Pesanan Saya</h3>
+          <div style="display: flex; gap: 8px; align-items: center">
+            <a href="orders.html" target="_blank" rel="noopener noreferrer" class="lang-toggle"><i class="fa-solid fa-arrow-up-right-from-square"></i> Tab Baru</a>
+            <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
         <div id="myOrdersList"></div>
       </div>
 
@@ -745,9 +779,7 @@
 
       <div class="merged-modal-card" id="adminModal" style="display: none">
         <div class="merged-modal-head"><h3>Panel Admin fawzyystore</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
-
         <div id="adminSummary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px"></div>
-
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px">
           <input type="text" id="adminSearchInput" placeholder="Cari FS / #FAW / email / roblox..." class="lang-toggle" style="flex: 1; min-width: 180px; border-radius: 10px; text-align: left" />
           <select id="adminFilter" class="lang-toggle" style="border-radius: 10px">
@@ -759,10 +791,8 @@
             <option value="SELESAI">SELESAI</option>
           </select>
         </div>
-
         <h4 style="margin-bottom: 8px">Akun Menunggu Verifikasi</h4>
         <div id="adminPendingUsersList" style="margin-bottom: 16px"></div>
-
         <h4 style="margin-bottom: 8px">Daftar Pesanan</h4>
         <div id="adminOrderList"></div>
       </div>
@@ -815,4 +845,3 @@
     <script src="script.js"></script>
   </body>
 </html>
-```[cite: 23]
