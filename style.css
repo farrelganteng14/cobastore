@@ -62,6 +62,13 @@ body {
   transition: background-color 0.35s ease, color 0.35s ease;
 }
 
+button,
+input,
+select {
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
 @keyframes topGlowSlide {
   0%, 100% { transform: translateX(-18%); opacity: 0.55; }
   50% { transform: translateX(18%); opacity: 1; }
@@ -103,6 +110,7 @@ body {
   background: var(--bg-main);
   display: none;
   overflow-y: auto;
+  overscroll-behavior: contain;
   opacity: 0;
   transition: opacity 0.35s ease;
 }
@@ -1310,12 +1318,14 @@ html[data-theme="light"] .moon-icon { opacity: 1; }
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overscroll-behavior: contain;
 }
 .merged-modal-card {
   width: 100%;
   max-width: 620px;
   max-height: 85vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--bg-card);
   border: 1px solid var(--border-soft);
   border-radius: 16px;
@@ -1498,6 +1508,3 @@ html[data-theme="light"] .moon-icon { opacity: 1; }
     white-space: nowrap;
   }
 }
-```[cite: 23]
-
-Silakan bilang kalau sudah siap buat **3/3: `script.js`**.
