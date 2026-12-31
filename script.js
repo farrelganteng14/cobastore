@@ -1376,3 +1376,6 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAdminPendingUsers();
   renderStatsAndTx();
 });
+```[cite: 24]
+
+Beress semua 3 file (`index.html`, `style.css`, `script.js`). Ada yang mau di-tweak lagi?
