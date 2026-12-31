@@ -157,7 +157,7 @@
               <a href="#catalog" data-nav-cat="robux" data-i18n="nav_robux">Top Up Robux</a>
               <a href="#catalog" data-nav-cat="all" data-i18n="nav_products">Produk</a>
               <a href="#reviewsSection" data-i18n="nav_review">Review</a>
-              <a href="#trustSection" data-i18n="nav_leaderboard">Leaderboard</a>
+              <a href="#leaderboardSection" data-i18n="nav_leaderboard">Leaderboard</a>
             </nav>
           </div>
 
@@ -217,7 +217,7 @@
         <a href="#catalog" data-nav-cat="robux" class="drawer-link" data-i18n="nav_robux">Top Up Robux</a>
         <a href="#catalog" data-nav-cat="all" class="drawer-link" data-i18n="nav_products">Produk</a>
         <a href="#reviewsSection" class="drawer-link" data-i18n="nav_review">Review</a>
-        <a href="#trustSection" class="drawer-link" data-i18n="nav_leaderboard">Leaderboard</a>
+        <a href="#leaderboardSection" class="drawer-link" data-i18n="nav_leaderboard">Leaderboard</a>
         <div class="drawer-auth" id="drawerAuthActions">
           <button type="button" class="btn-login" id="drawerLoginBtn">Masuk</button>
           <button type="button" class="btn-register" id="drawerRegisterBtn">Daftar</button>
@@ -292,6 +292,21 @@
             <span class="live-badge" data-i18n="live_tx_badge">REAL-TIME VERIFIED</span>
           </div>
           <div class="tx-grid" id="txGrid"></div>
+        </div>
+
+        <!-- LEADERBOARD TOP SULTAN -->
+        <div class="live-feed-box" id="leaderboardSection">
+          <div class="live-feed-header">
+            <div class="live-title-group">
+              <i class="fa-solid fa-trophy" style="color: #facc15"></i>
+              <h2>Top Spender Leaderboard</h2>
+            </div>
+            <span class="live-badge" style="color: #facc15; background: rgba(250, 204, 21, 0.12); border-color: rgba(250, 204, 21, 0.3);">
+              TOP SULTAN
+            </span>
+          </div>
+          <div id="leaderboardPodium" class="lb-podium"></div>
+          <div id="leaderboardList" class="lb-list"></div>
         </div>
 
         <!-- KATALOG GAME & DETAIL GAME -->
@@ -588,6 +603,7 @@
           <input type="text" id="adminSearchInput" placeholder="Cari FS / #FAW / email / roblox..." class="lang-toggle" style="flex: 1; min-width: 180px; border-radius: 10px; text-align: left" />
           <select id="adminFilter" class="lang-toggle" style="border-radius: 10px">
             <option value="ALL">Semua Status</option>
+            <option value="MENUNGGU_BAYAR">MENUNGGU_BAYAR</option>
             <option value="PENDING">PENDING</option>
             <option value="DIPROSES">DIPROSES</option>
             <option value="SIAP DIAMBIL">SIAP DIAMBIL</option>
@@ -650,3 +666,4 @@
     <script src="script.js"></script>
   </body>
 </html>
+```[cite: 6]
