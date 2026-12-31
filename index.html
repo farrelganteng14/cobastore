@@ -171,14 +171,14 @@
                 </button>
                 <div class="nav-dropdown-menu" id="moreDropdownMenu">
                   <button type="button" class="nav-dropdown-item" id="openMembershipBtn">
-                    <span class="dd-icon"><i class="fa-solid fa-crown"></i></span>
+                    <span class="dd-icon crown-anim"><i class="fa-solid fa-crown"></i></span>
                     <span>
                       <strong>Membership</strong>
                       <small>Diskon tiap belanja</small>
                     </span>
                   </button>
                   <a href="#reviewsSection" class="nav-dropdown-item" id="ddReviewLink">
-                    <span class="dd-icon"><i class="fa-regular fa-star"></i></span>
+                    <span class="dd-icon star-anim"><i class="fa-regular fa-star"></i></span>
                     <span>
                       <strong>Review</strong>
                       <small>Pengalaman dari pembeli</small>
@@ -192,14 +192,14 @@
                     </span>
                   </button>
                   <button type="button" class="nav-dropdown-item" id="openGiveawayBtn">
-                    <span class="dd-icon"><i class="fa-solid fa-gift"></i></span>
+                    <span class="dd-icon gift-anim"><i class="fa-solid fa-gift"></i></span>
                     <span>
                       <strong>Giveaway</strong>
                       <small>Ikut gratis, hadiah Coins</small>
                     </span>
                   </button>
                   <button type="button" class="nav-dropdown-item" id="openContactBtn">
-                    <span class="dd-icon"><i class="fa-solid fa-phone"></i></span>
+                    <span class="dd-icon phone-anim"><i class="fa-solid fa-phone"></i></span>
                     <span>
                       <strong>Kontak</strong>
                       <small>Tanya apa aja ke admin</small>
@@ -269,9 +269,15 @@
         <button type="button" class="drawer-link drawer-btn" id="drawerLeaderboardBtn">
           <i class="fa-solid fa-trophy trophy-anim"></i> Leaderboard
         </button>
-        <button type="button" class="drawer-link drawer-btn" id="drawerMembershipBtn">Membership</button>
-        <button type="button" class="drawer-link drawer-btn" id="drawerGiveawayBtn">Giveaway</button>
-        <button type="button" class="drawer-link drawer-btn" id="drawerContactBtn">Kontak</button>
+        <button type="button" class="drawer-link drawer-btn" id="drawerMembershipBtn">
+          <i class="fa-solid fa-crown crown-anim"></i> Membership
+        </button>
+        <button type="button" class="drawer-link drawer-btn" id="drawerGiveawayBtn">
+          <i class="fa-solid fa-gift gift-anim"></i> Giveaway
+        </button>
+        <button type="button" class="drawer-link drawer-btn" id="drawerContactBtn">
+          <i class="fa-solid fa-phone phone-anim"></i> Kontak
+        </button>
         <div class="drawer-auth" id="drawerAuthActions">
           <button type="button" class="btn-login" id="drawerLoginBtn">Masuk</button>
           <button type="button" class="btn-register" id="drawerRegisterBtn">Daftar</button>
@@ -581,28 +587,34 @@
 
     <!-- MODALS -->
     <div class="merged-modal-backdrop" id="mergedModalBackdrop" style="display: none">
-      <div class="merged-modal-card leaderboard-wide-card" id="leaderboardModal" style="display: none">
-        <div class="merged-modal-head">
-          <div>
-            <h3 class="lb-title-big"><i class="fa-solid fa-trophy trophy-anim" style="color: #facc15"></i> LEADERBOARD</h3>
-            <p class="lb-subtitle">Diurutin dari total belanja yang udah dikirim</p>
+      <!-- FULLSCREEN LEADERBOARD ALA REFERENSI -->
+      <div class="merged-modal-card leaderboard-fullscreen-card" id="leaderboardModal" style="display: none">
+        <div class="lb-fullscreen-wrap">
+          <div class="lb-fullscreen-top">
+            <div>
+              <h3 class="lb-title-big"><i class="fa-solid fa-trophy trophy-anim" style="color: #facc15"></i> LEADERBOARD</h3>
+              <p class="lb-subtitle">Diurutin dari total belanja yang udah dikirim</p>
+            </div>
+            <button type="button" class="auth-close-btn" data-close-merged aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
           </div>
-          <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
+
+          <div class="lb-filter-row" id="lbPeriodTabs">
+            <button type="button" class="lb-pill" data-lb-period="today">Hari Ini</button>
+            <button type="button" class="lb-pill" data-lb-period="week">Minggu Ini</button>
+            <button type="button" class="lb-pill active" data-lb-period="month">Bulan Ini</button>
+            <button type="button" class="lb-pill" data-lb-period="year">Tahun Ini</button>
+            <button type="button" class="lb-pill" data-lb-period="all">Selamanya</button>
+            <button type="button" class="lb-pill" data-lb-period="custom">Custom</button>
+          </div>
+
+          <div class="lb-custom-range" id="lbCustomRange" style="display: none">
+            <input type="date" id="lbStartDate" class="lang-toggle" />
+            <input type="date" id="lbEndDate" class="lang-toggle" />
+            <button type="button" class="lang-toggle active" id="lbApplyCustom">Terapkan</button>
+          </div>
+
+          <div id="leaderboardList"></div>
         </div>
-        <div class="lb-filter-row" id="lbPeriodTabs">
-          <button type="button" class="lb-pill" data-lb-period="today">Hari Ini</button>
-          <button type="button" class="lb-pill" data-lb-period="week">Minggu Ini</button>
-          <button type="button" class="lb-pill active" data-lb-period="month">Bulan Ini</button>
-          <button type="button" class="lb-pill" data-lb-period="year">Tahun Ini</button>
-          <button type="button" class="lb-pill" data-lb-period="all">Selamanya</button>
-          <button type="button" class="lb-pill" data-lb-period="custom">Custom</button>
-        </div>
-        <div class="lb-custom-range" id="lbCustomRange" style="display: none">
-          <input type="date" id="lbStartDate" class="lang-toggle" />
-          <input type="date" id="lbEndDate" class="lang-toggle" />
-          <button type="button" class="lang-toggle active" id="lbApplyCustom">Terapkan</button>
-        </div>
-        <div id="leaderboardList"></div>
       </div>
 
       <div class="merged-modal-card" id="accountModal" style="display: none">
@@ -681,7 +693,7 @@
 
       <div class="merged-modal-card" id="membershipModal" style="display: none">
         <div class="merged-modal-head">
-          <h3><i class="fa-solid fa-crown" style="color: var(--accent-red)"></i> Membership &amp; Rank</h3>
+          <h3><i class="fa-solid fa-crown crown-anim" style="color: #facc15"></i> Membership &amp; Rank</h3>
           <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div id="membershipTierList"></div>
@@ -689,7 +701,7 @@
 
       <div class="merged-modal-card" id="giveawayModal" style="display: none">
         <div class="merged-modal-head">
-          <h3><i class="fa-solid fa-gift" style="color: var(--accent-red)"></i> Giveaway</h3>
+          <h3><i class="fa-solid fa-gift gift-anim" style="color: var(--accent-red)"></i> Giveaway</h3>
           <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="merged-order-item">
@@ -701,7 +713,7 @@
 
       <div class="merged-modal-card" id="contactModal" style="display: none">
         <div class="merged-modal-head">
-          <h3><i class="fa-solid fa-headset" style="color: var(--accent-red)"></i> Kontak Admin</h3>
+          <h3><i class="fa-solid fa-headset phone-anim" style="color: var(--accent-red)"></i> Kontak Admin</h3>
           <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="merged-order-item">
@@ -777,9 +789,10 @@
         <div id="searchInvoiceResult" style="margin-top: 12px"></div>
       </div>
 
-      <div class="merged-modal-card" id="adminModal" style="display: none">
+      <div class="merged-modal-card admin-wide-card" id="adminModal" style="display: none">
         <div class="merged-modal-head"><h3>Panel Admin fawzyystore</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
-        <div id="adminSummary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px"></div>
+        <div id="adminSummary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; margin-bottom: 10px"></div>
+        <div id="adminStatusBreakdown" class="admin-status-grid"></div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px">
           <input type="text" id="adminSearchInput" placeholder="Cari FS / #FAW / email / roblox..." class="lang-toggle" style="flex: 1; min-width: 180px; border-radius: 10px; text-align: left" />
           <select id="adminFilter" class="lang-toggle" style="border-radius: 10px">
