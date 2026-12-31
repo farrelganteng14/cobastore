@@ -166,6 +166,15 @@
               <button type="button" class="nav-link-btn" id="openLeaderboardBtn" data-i18n="nav_leaderboard">
                 <i class="fa-solid fa-trophy"></i> Leaderboard
               </button>
+              <button type="button" class="nav-link-btn" id="openMembershipBtn">
+                <i class="fa-solid fa-crown"></i> Membership
+              </button>
+              <button type="button" class="nav-link-btn" id="openGiveawayBtn">
+                <i class="fa-solid fa-gift"></i> Giveaway
+              </button>
+              <button type="button" class="nav-link-btn" id="openContactBtn">
+                <i class="fa-solid fa-headset"></i> Kontak
+              </button>
             </nav>
           </div>
 
@@ -228,6 +237,9 @@
         <button type="button" class="drawer-link drawer-btn" id="drawerLeaderboardBtn" data-i18n="nav_leaderboard">
           Leaderboard
         </button>
+        <button type="button" class="drawer-link drawer-btn" id="drawerMembershipBtn">Membership</button>
+        <button type="button" class="drawer-link drawer-btn" id="drawerGiveawayBtn">Giveaway</button>
+        <button type="button" class="drawer-link drawer-btn" id="drawerContactBtn">Kontak</button>
         <div class="drawer-auth" id="drawerAuthActions">
           <button type="button" class="btn-login" id="drawerLoginBtn">Masuk</button>
           <button type="button" class="btn-register" id="drawerRegisterBtn">Daftar</button>
@@ -544,6 +556,136 @@
         <div id="leaderboardList"></div>
       </div>
 
+      <!-- AKUN: PROFIL, RANK, PENGATURAN, PERANGKAT & KOIN -->
+      <div class="merged-modal-card" id="accountModal" style="display: none">
+        <div class="merged-modal-head">
+          <h3><i class="fa-solid fa-user-gear" style="color: var(--accent-red)"></i> Akun Saya</h3>
+          <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px" id="accountTabs">
+          <button type="button" class="lang-toggle active" data-acc-tab="profile">Profil &amp; Rank</button>
+          <button type="button" class="lang-toggle" data-acc-tab="settings">Pengaturan</button>
+          <button type="button" class="lang-toggle" data-acc-tab="devices">Perangkat</button>
+          <button type="button" class="lang-toggle" data-acc-tab="coins">Koin</button>
+        </div>
+
+        <div id="accTabProfile">
+          <div class="merged-order-item" style="display: flex; align-items: center; gap: 12px">
+            <div
+              id="accAvatarBadge"
+              style="width: 48px; height: 48px; border-radius: 999px; background: var(--accent-red-dark); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0"
+            >
+              F
+            </div>
+            <div style="min-width: 0; flex: 1">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                <strong id="accDisplayName">-</strong>
+                <span id="accRankBadge" class="live-badge">Pemula</span>
+              </div>
+              <div id="accEmailText" style="font-size: 12px; color: var(--text-muted)">-</div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px">
+            <div class="merged-order-item" style="margin: 0">
+              <div style="font-size: 11px; color: var(--text-muted)">Total Belanja (Selesai)</div>
+              <strong id="accTotalSpend">Rp0</strong>
+            </div>
+            <div class="merged-order-item" style="margin: 0">
+              <div style="font-size: 11px; color: var(--text-muted)">Order Selesai</div>
+              <strong id="accDoneOrders">0</strong>
+            </div>
+          </div>
+
+          <div class="merged-order-item">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px">
+              <span id="accRankProgressText">Progress Rank</span>
+              <strong id="accRankPct">0%</strong>
+            </div>
+            <div style="height: 8px; border-radius: 999px; background: var(--bg-card); overflow: hidden">
+              <div id="accRankBar" style="height: 100%; width: 0%; background: var(--accent-red); transition: width 0.3s ease"></div>
+            </div>
+          </div>
+
+          <div id="accAchievements" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px"></div>
+        </div>
+
+        <div id="accTabSettings" style="display: none">
+          <div class="auth-input-group">
+            <label for="accEditName">Nama Tampilan</label>
+            <input type="text" id="accEditName" placeholder="Nama kamu" />
+          </div>
+          <div class="auth-input-group">
+            <label for="accEditWa">Nomor WhatsApp</label>
+            <input type="tel" id="accEditWa" placeholder="082120455523" />
+          </div>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 12px; cursor: pointer">
+            <input type="checkbox" id="accPublicNameToggle" />
+            <span>Tampilkan nama di review &amp; leaderboard</span>
+          </label>
+          <button type="button" class="auth-submit-btn" id="saveAccountSettingsBtn">Simpan Pengaturan</button>
+        </div>
+
+        <div id="accTabDevices" style="display: none">
+          <div id="accDevicesList"></div>
+          <button type="button" class="admin-delete-btn" id="logoutAllDevicesBtn" style="margin-top: 8px">
+            Keluarin sesi perangkat ini
+          </button>
+        </div>
+
+        <div id="accTabCoins" style="display: none">
+          <div class="merged-order-item" style="display: flex; justify-content: space-between; align-items: center">
+            <div>
+              <div style="font-size: 12px; color: var(--text-muted)">Saldo Koin Internal</div>
+              <strong id="accCoinBalance" style="font-size: 20px; color: var(--accent-red)">0 Koin</strong>
+            </div>
+            <button type="button" class="lang-toggle active" id="accClaimDemoCoinBtn">+ Info Top Up</button>
+          </div>
+          <div id="accCoinHistory" style="margin-top: 10px"></div>
+        </div>
+      </div>
+
+      <!-- MEMBERSHIP -->
+      <div class="merged-modal-card" id="membershipModal" style="display: none">
+        <div class="merged-modal-head">
+          <h3><i class="fa-solid fa-crown" style="color: var(--accent-red)"></i> Membership &amp; Rank</h3>
+          <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="membershipTierList"></div>
+      </div>
+
+      <!-- GIVEAWAY -->
+      <div class="merged-modal-card" id="giveawayModal" style="display: none">
+        <div class="merged-modal-head">
+          <h3><i class="fa-solid fa-gift" style="color: var(--accent-red)"></i> Giveaway</h3>
+          <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="merged-order-item">
+          <strong>Giveaway Komunitas fawzyystore</strong>
+          <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 6px">
+            Ikuti info event &amp; undian resmi lewat WhatsApp/Telegram admin.
+          </p>
+          <button type="button" class="auth-submit-btn" id="joinGiveawayBtn" style="margin-top: 10px">Catat Minat Ikut</button>
+        </div>
+      </div>
+
+      <!-- KONTAK -->
+      <div class="merged-modal-card" id="contactModal" style="display: none">
+        <div class="merged-modal-head">
+          <h3><i class="fa-solid fa-headset" style="color: var(--accent-red)"></i> Kontak Admin</h3>
+          <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="merged-order-item">
+          <div><strong>WhatsApp Admin:</strong> 082120455523</div>
+          <div style="margin-top: 6px"><strong>Email:</strong> fawzybangkit@gmail.com</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px">
+            <a href="https://wa.me/6282120455523" target="_blank" rel="noopener noreferrer" class="cta-btn-primary">Chat WhatsApp</a>
+            <a href="#faq" data-close-merged class="cta-btn-secondary">Buka FAQ</a>
+          </div>
+        </div>
+      </div>
+
       <div class="merged-modal-card" id="myOrdersModal" style="display: none">
         <div class="merged-modal-head"><h3>Riwayat Pesanan Saya</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
         <div id="myOrdersList"></div>
@@ -673,3 +815,4 @@
     <script src="script.js"></script>
   </body>
 </html>
+```[cite: 23]
