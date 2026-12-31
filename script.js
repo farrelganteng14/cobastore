@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const WHATSAPP_NUMBER = "6282120455523";
   const ADMIN_EMAIL = "fawzybangkit@gmail.com";
+  const TELEGRAM_ADMIN_CHAT_ID = "1007701636";
   const GOOGLE_CLIENT_ID =
     "571088132754-78seinpkcbv05l1ndtgml26e9u4657la.apps.googleusercontent.com";
   const DISCORD_CLIENT_ID = "1572462788977369108";
@@ -126,7 +127,6 @@ document.addEventListener("DOMContentLoaded", () => {
     en: `<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#ffffff" stroke-width="6"/><path d="M30,0 v30 M0,15 h60" stroke="#ffffff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>`,
   };
 
-  // HANYA BAGIAN INI YANG DIGANTI SESUAI KATALOG KAMU
   const GAMES_CATALOG = [
     {
       id: "drag-drive-simulator",
@@ -239,6 +239,28 @@ document.addEventListener("DOMContentLoaded", () => {
     if (clean.length <= 3) return `${clean.slice(0, 1)}***`;
     return `${clean.slice(0, 2)}****${clean.slice(-2)}`;
   };
+
+  function formatOrderItemsLines(items) {
+    if (!Array.isArray(items) || !items.length) return "- (Detail item tidak tercatat)";
+    return items.map((i) => {
+      if (typeof i === "string") return `- ${i}`;
+      const qty = Math.max(1, Number(i?.qty) || 1);
+      const name = i?.name || i?.title || "Item";
+      const game = i?.gameName ? ` [${i.gameName}]` : "";
+      const sub = i?.price ? ` — ${rp(Number(i.price) * qty)}` : "";
+      return `- ${name}${game} x${qty}${sub}`;
+    }).join("\n");
+  }
+
+  async function notifyTelegram(text) {
+    try {
+      await fetch("/api/telegram-notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: TELEGRAM_ADMIN_CHAT_ID, text }),
+      });
+    } catch (_) {}
+  }
 
   const themeToast = document.getElementById("themeToast");
   let toastTimer;
@@ -515,6 +537,7 @@ document.addEventListener("DOMContentLoaded", () => {
     pendingUsersMerged.unshift(newPending);
     savePendingUsers(pendingUsersMerged);
     renderAdminPendingUsers();
+    notifyTelegram(`🆕 *Akun Baru Menunggu ACC*\nNama: ${name}\nUser: @${username}\nEmail: ${email}`);
     e.target.reset();
     switchAuthTab("login");
     showThemeToast("Pendaftaran terkirim! Menunggu verifikasi admin.");
@@ -1320,7 +1343,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("submitProofBtn")?.addEventListener("click", async () => {
     if (!mergedCheckout) return;
+    const paymentMethod = (document.getElementById("paymentMethodSelect")?.value || "qris").toUpperCase();
     mergedCheckout.status = "PENDING";
+    mergedCheckout.paymentMethod = paymentMethod;
+
     if (window.db && window.firebaseCollections) {
       try {
         const { collection, addDoc } = window.firebaseCollections;
@@ -1328,6 +1354,21 @@ document.addEventListener("DOMContentLoaded", () => {
         mergedCheckout.id = ref.id;
       } catch (_) {}
     }
+
+    notifyTelegram(
+      [
+        "🛒 *Pesanan Baru Masuk*",
+        `Invoice: *${mergedCheckout.orderNo}*`,
+        `Status: *${mergedCheckout.status}*`,
+        `Buyer: ${mergedCheckout.buyer} (${mergedCheckout.email})`,
+        `Roblox: \`${mergedCheckout.roblox}\`${mergedCheckout.robloxId ? ` (ID: ${mergedCheckout.robloxId})` : ""}`,
+        `Metode: ${paymentMethod}`,
+        "Item:",
+        formatOrderItemsLines(mergedCheckout.items),
+        `Total: *${rp(mergedCheckout.total)}*`,
+      ].join("\n"),
+    );
+
     mergedOrders.unshift(mergedCheckout);
     localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify(mergedOrders));
     mergedCart = [];
@@ -1351,7 +1392,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="merged-order-item">
             <div style="display:flex;justify-content:space-between;"><strong>${escM(o.orderNo)}</strong><span style="color:var(--accent-red);font-weight:700">${escM(o.status)}</span></div>
             <div>Roblox: <code>${escM(o.roblox)}</code> • Total: <strong>${rp(o.total || 0)}</strong></div>
-            <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">${(o.items || []).map((i) => `${escM(i.name)} x${i.qty}`).join(", ")}</div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">${(o.items || []).map((i) => `${escM(i?.name || i)} x${Number(i?.qty) || 1}`).join(", ")}</div>
             ${o.adminNote ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(34,197,94,0.12);color:#4ade80;font-size:12px">Catatan Admin: ${escM(o.adminNote)}</div>` : ""}
           </div>`).join("")
       : "<p>Belum ada pesanan untuk akun ini.</p>";
@@ -1391,25 +1432,41 @@ document.addEventListener("DOMContentLoaded", () => {
     const filtered = mergedOrders.filter((o) => {
       if (activeFilter !== "ALL" && String(o.status || "").toUpperCase() !== activeFilter) return false;
       if (!q) return true;
-      return `${o.orderNo || ""} ${o.email || ""} ${o.roblox || ""} ${o.buyer || ""}`.toLowerCase().includes(q);
+      const itemsText = Array.isArray(o.items) ? o.items.map((i) => i?.name || i).join(" ") : "";
+      return `${o.orderNo || ""} ${o.email || ""} ${o.roblox || ""} ${o.buyer || ""} ${itemsText}`.toLowerCase().includes(q);
     });
 
     box.innerHTML = filtered.length
-      ? filtered.map((o) => `
-          <div class="merged-order-item">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <strong>${escM(o.orderNo)}</strong>
-              <div style="display:flex;align-items:center;gap:8px">
-                <span>${escM(o.status)}</span>
-                <button type="button" class="admin-delete-btn" data-adm-del="${escM(o.id || o.orderNo)}"><i class="fa-solid fa-trash"></i> Hapus</button>
+      ? filtered.map((o) => {
+          const itemsHtml = Array.isArray(o.items) && o.items.length
+            ? o.items.map((i) => {
+                if (typeof i === "string") return `<li>${escM(i)}</li>`;
+                const qty = Math.max(1, Number(i?.qty) || 1);
+                const sub = i?.price ? ` — ${rp(Number(i.price) * qty)}` : "";
+                return `<li>${escM(i?.name || "Item")} ${i?.gameName ? `(${escM(i.gameName)})` : ""} <strong>x${qty}</strong>${sub}</li>`;
+              }).join("")
+            : "<li>Detail item tidak tercatat</li>";
+          const payMethod = o.paymentMethod ? ` • ${escM(String(o.paymentMethod).toUpperCase())}` : "";
+          const qrisId = o.qris?.payment_id ? ` • QRIS: <code>${escM(o.qris.payment_id)}</code>` : "";
+          const proofHtml = o.proofImage ? `<img src="${escM(o.proofImage)}" alt="Bukti Bayar" class="merged-qris-img" style="max-width:180px;margin:8px 0 0" />` : "";
+          return `
+            <div class="merged-order-item">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <strong>${escM(o.orderNo)}</strong>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span>${escM(o.status)}</span>
+                  <button type="button" class="admin-delete-btn" data-adm-del="${escM(o.id || o.orderNo)}"><i class="fa-solid fa-trash"></i> Hapus</button>
+                </div>
               </div>
-            </div>
-            <small>${escM(o.buyer || "-")} • Roblox: ${escM(o.roblox || "-")} • ${rp(o.total || 0)}</small>
-            <input type="text" class="admin-note-input" id="admNote-${escM(o.id || o.orderNo)}" value="${escM(o.adminNote || "")}" placeholder="Tulis catatan admin untuk buyer..." />
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-              ${STATUSES_MERGED.map((st) => `<button type="button" class="lang-toggle" data-adm-id="${escM(o.id || o.orderNo)}" data-adm-st="${st}">${st}</button>`).join("")}
-            </div>
-          </div>`).join("")
+              <small>${escM(o.buyer || "-")} • Roblox: <code>${escM(o.roblox || "-")}</code> • ${rp(o.total || 0)}${payMethod}${qrisId}</small>
+              <ul style="margin:6px 0 8px 18px;font-size:12.5px;line-height:1.45">${itemsHtml}</ul>
+              ${proofHtml}
+              <input type="text" class="admin-note-input" id="admNote-${escM(o.id || o.orderNo)}" value="${escM(o.adminNote || "")}" placeholder="Tulis catatan admin untuk buyer..." />
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                ${STATUSES_MERGED.map((st) => `<button type="button" class="lang-toggle" data-adm-id="${escM(o.id || o.orderNo)}" data-adm-st="${st}">${st}</button>`).join("")}
+              </div>
+            </div>`;
+        }).join("")
       : "<p>Belum ada pesanan sesuai filter.</p>";
   }
 
@@ -1453,6 +1510,22 @@ document.addEventListener("DOMContentLoaded", () => {
     if (target?.id && window.db && window.firebaseCollections) {
       try { await window.firebaseCollections.updateDoc(window.firebaseCollections.doc(window.db, "orders", target.id), { status, adminNote: note }); } catch (_) {}
     }
+
+    if (target) {
+      notifyTelegram(
+        [
+          "🔔 *Update Status Pesanan*",
+          `Invoice: *${target.orderNo}*`,
+          `Status: *${status}*`,
+          `Buyer: ${target.buyer || "-"} • Roblox: \`${target.roblox || "-"}\``,
+          "Item:",
+          formatOrderItemsLines(target.items),
+          `Total: *${rp(target.total || 0)}*`,
+          note ? `Catatan Admin: ${note}` : "",
+        ].filter(Boolean).join("\n"),
+      );
+    }
+
     renderAdminMerged();
     renderStatsAndTx();
     renderLeaderboardModal();
