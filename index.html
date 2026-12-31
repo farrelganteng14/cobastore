@@ -157,7 +157,9 @@
               <a href="#catalog" data-nav-cat="robux" data-i18n="nav_robux">Top Up Robux</a>
               <a href="#catalog" data-nav-cat="all" data-i18n="nav_products">Produk</a>
               <a href="#reviewsSection" data-i18n="nav_review">Review</a>
-              <a href="#trustSection" data-i18n="nav_leaderboard">Leaderboard</a>
+              <button type="button" class="nav-link-btn" id="openLeaderboardBtn" data-i18n="nav_leaderboard">
+                <i class="fa-solid fa-trophy"></i> Leaderboard
+              </button>
             </nav>
           </div>
 
@@ -217,7 +219,9 @@
         <a href="#catalog" data-nav-cat="robux" class="drawer-link" data-i18n="nav_robux">Top Up Robux</a>
         <a href="#catalog" data-nav-cat="all" class="drawer-link" data-i18n="nav_products">Produk</a>
         <a href="#reviewsSection" class="drawer-link" data-i18n="nav_review">Review</a>
-        <a href="#trustSection" class="drawer-link" data-i18n="nav_leaderboard">Leaderboard</a>
+        <button type="button" class="drawer-link drawer-btn" id="drawerLeaderboardBtn" data-i18n="nav_leaderboard">
+          Leaderboard
+        </button>
         <div class="drawer-auth" id="drawerAuthActions">
           <button type="button" class="btn-login" id="drawerLoginBtn">Masuk</button>
           <button type="button" class="btn-register" id="drawerRegisterBtn">Daftar</button>
@@ -389,6 +393,8 @@
               <option value="5">⭐⭐⭐⭐⭐ (5)</option>
               <option value="4">⭐⭐⭐⭐ (4)</option>
               <option value="3">⭐⭐⭐ (3)</option>
+              <option value="2">⭐⭐ (2)</option>
+              <option value="1">⭐ (1)</option>
             </select>
             <input type="text" id="reviewText" placeholder="Tulis ulasan setelah order..." class="lang-toggle" style="border-radius: 10px; text-align: left" />
             <button type="button" class="auth-submit-btn" id="submitReviewBtn">Kirim Review</button>
@@ -522,6 +528,14 @@
 
     <!-- MODALS -->
     <div class="merged-modal-backdrop" id="mergedModalBackdrop" style="display: none">
+      <div class="merged-modal-card" id="leaderboardModal" style="display: none">
+        <div class="merged-modal-head">
+          <h3><i class="fa-solid fa-trophy" style="color: var(--accent-red)"></i> Leaderboard Pembeli</h3>
+          <button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="leaderboardList"></div>
+      </div>
+
       <div class="merged-modal-card" id="myOrdersModal" style="display: none">
         <div class="merged-modal-head"><h3>Riwayat Pesanan Saya</h3><button type="button" class="auth-close-btn" data-close-merged><i class="fa-solid fa-xmark"></i></button></div>
         <div id="myOrdersList"></div>
@@ -564,7 +578,7 @@
         </select>
         <div id="paymentInfoBox" class="merged-order-item" style="margin-top: 10px"></div>
         <div class="auth-input-group" style="margin-top: 10px">
-          <label for="paymentProofInput">Upload Bukti Screenshot Pembayaran</label>
+          <label for="paymentProofInput">Upload Bukti Screenshot Pembayaran (Opsional)</label>
           <input type="file" id="paymentProofInput" accept="image/*" />
         </div>
         <button type="button" class="auth-submit-btn" id="submitProofBtn" style="margin-top: 12px">Saya Sudah Bayar</button>
@@ -588,6 +602,7 @@
           <input type="text" id="adminSearchInput" placeholder="Cari FS / #FAW / email / roblox..." class="lang-toggle" style="flex: 1; min-width: 180px; border-radius: 10px; text-align: left" />
           <select id="adminFilter" class="lang-toggle" style="border-radius: 10px">
             <option value="ALL">Semua Status</option>
+            <option value="MENUNGGU_KONFIRMASI">MENUNGGU_KONFIRMASI</option>
             <option value="PENDING">PENDING</option>
             <option value="DIPROSES">DIPROSES</option>
             <option value="SIAP DIAMBIL">SIAP DIAMBIL</option>
